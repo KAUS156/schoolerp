@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fees Management | Himalayan Public School</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:Arial,Helvetica,sans-serif}
+body{background:#f1f5f9;color:#172033}
+header{background:linear-gradient(135deg,#173b70,#2563eb);color:white;padding:20px 25px}
+header h1{font-size:25px}
+header p{margin-top:5px;opacity:.9}
+.container{max-width:1550px;margin:auto;padding:20px}
+.message{display:none;padding:13px;border-radius:8px;margin-bottom:15px}
+.message.show{display:block}
+.message.success{background:#dcfce7;color:#166534}
+.message.error{background:#fee2e2;color:#991b1b}
+.message.info{background:#dbeafe;color:#1e40af}
+.stats{display:grid;grid-template-columns:repeat(6,1fr);gap:15px;margin-bottom:20px}
+.stat{background:white;padding:20px;border-radius:14px;box-shadow:0 3px 12px rgba(15,23,42,.08);border:1px solid #e2e8f0}
+.stat h3{font-size:13px;color:#64748b}
+.stat strong{display:block;margin-top:8px;font-size:24px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+.tabs button{border:0;padding:11px 15px;border-radius:8px;background:#e2e8f0;cursor:pointer;font-weight:bold}
+.tabs button.active{background:#173b70;color:white}
+.section{display:none}
+.section.active{display:block}
+.card{background:white;padding:20px;border-radius:14px;box-shadow:0 3px 12px rgba(15,23,42,.07);margin-bottom:20px;border:1px solid #e2e8f0}
+.card h2{margin-bottom:18px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:15px}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-size:13px;font-weight:bold;color:#475569}
+input,select,textarea{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:8px;outline:none;background:white}
+input:focus,select:focus,textarea:focus{border-color:#2563eb}
+button{cursor:pointer}
+.primary,.success,.warning,.danger,.secondary{border:0;padding:10px 16px;border-radius:8px;font-weight:bold;margin:3px}
+.primary{background:#173b70;color:white}
+.success{background:#16834b;color:white}
+.warning{background:#d97706;color:white}
+.danger{background:#dc2626;color:white}
+.secondary{background:#e2e8f0;color:#172033}
+.small{padding:7px 10px;font-size:12px}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;margin-top:15px;min-width:850px}
+th,td{padding:10px;border-bottom:1px solid #e2e8f0;text-align:left;font-size:13px}
+th{background:#eef3f8}
+.badge{display:inline-block;padding:5px 9px;border-radius:20px;font-size:12px;font-weight:bold}
+.badge.green{background:#dcfce7;color:#166534}
+.badge.red{background:#fee2e2;color:#991b1b}
+.badge.orange{background:#ffedd5;color:#9a3412}
+.badge.blue{background:#dbeafe;color:#1e40af}
+.info-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.info-box{background:#f8fafc;padding:14px;border-radius:10px}
+.info-box small{display:block;color:#64748b}
+.info-box strong{display:block;margin-top:6px}
+.empty{text-align:center;padding:30px;color:#64748b}
+.help{background:#eff6ff;border:1px solid #bfdbfe;color:#1e40af;padding:13px;border-radius:9px;line-height:1.6;margin-top:15px}
+.student-summary{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:15px 0}
+.summary-box{padding:15px;background:#f8fafc;border-radius:10px;border:1px solid #e2e8f0}
+.summary-box span{display:block;color:#64748b;font-size:12px}
+.summary-box strong{display:block;margin-top:5px;font-size:18px}
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:999;align-items:center;justify-content:center;padding:20px}
+.modal.show{display:flex}
+.modal-box{background:white;width:100%;max-width:650px;max-height:90vh;overflow:auto;border-radius:15px;padding:25px}
+.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+.close{border:0;width:34px;height:34px;border-radius:50%;background:#e2e8f0;font-size:20px}
+@media(max-width:1100px){.stats{grid-template-columns:repeat(3,1fr)}.grid{grid-template-columns:repeat(2,1fr)}.info-grid,.student-summary{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:650px){.stats,.grid,.info-grid,.student-summary{grid-template-columns:1fr}.container{padding:12px}header h1{font-size:20px}}
+@media print{.no-print{display:none!important}}
+</style>
+</head>
+<body>
+
+<header class="no-print">
+  <h1>Himalayan Public School — Fees Management</h1>
+  <p>Session: <strong id="headerSession">2026-27</strong></p>
+</header>
+
+<div class="container">
+  <div id="message" class="message"></div>
+
+  <!-- STATS -->
+  <div class="stats no-print">
+    <div class="stat"><h3>Total Students</h3><strong id="statStudents">0</strong></div>
+    <div class="stat"><h3>Total Demand</h3><strong id="statDemand">₹0</strong></div>
+    <div class="stat"><h3>Total Collection</h3><strong id="statCollection">₹0</strong></div>
+    <div class="stat"><h3>Total Adjustment</h3><strong id="statAdjustment">₹0</strong></div>
+    <div class="stat"><h3>Total Due</h3><strong id="statDue">₹0</strong></div>
+    <div class="stat"><h3>Students With Due</h3><strong id="statDefaulters">0</strong></div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs no-print">
+    <button class="active" onclick="showTab('dashboard',this)">Dashboard</button>
+    <button onclick="showTab('structure',this)">Fee Structure</button>
+    <button onclick="showTab('demand',this)">Demand</button>
+    <button onclick="showTab('studentFee',this)">Student Ledger</button>
+    <button onclick="showTab('dues',this)">Class-wise Dues</button>
+    <button onclick="showTab('collection',this)">Payment Collection</button>
+    <button onclick="showTab('adjustment',this)">Discount / Adjustment</button>
+    <button onclick="showTab('refund',this)">Refund</button>
+    <button onclick="showTab('receipts',this)">Receipts</button>
+    <button onclick="showTab('reports',this)">Reports</button>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div id="dashboard" class="section active">
+    <div class="card">
+      <h2>Fee Dashboard</h2>
+      <div class="help">
+        <strong>Automatic Rules</strong><br>
+        • Student add होते ही Admission + Annual + Current Month की demand अपने-आप बन जाती है<br>
+        • Tuition + Transport हर महीने Generate से बन सकते हैं<br>
+        • Annual Fee सिर्फ एक बार बनती है<br>
+        • Partial payment के बाद remaining due दिखता रहता है
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Class</th><th>Students</th><th>Demand</th><th>Paid</th><th>Adjustment</th><th>Due</th></tr>
+          </thead>
+          <tbody id="dashboardTable"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- STRUCTURE -->
+  <div id="structure" class="section">
+    <div class="card">
+      <h2>Fee Structure</h2>
+      <div class="grid">
+        <div class="field"><label>Academic Session</label><input id="structureSession" value="2026-27"></div>
+        <div class="field">
+          <label>Class</label>
+          <select id="structureClass">
+            <option value="">Select Class</option>
+            <option>Nursery</option><option>LKG</option><option>UKG</option>
+            <option>Class 1</option><option>Class 2</option><option>Class 3</option>
+            <option>Class 4</option><option>Class 5</option><option>Class 6</option>
+            <option>Class 7</option><option>Class 8</option><option>Class 9</option>
+            <option>Class 10</option><option>Class 11</option><option>Class 12</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Installment</label>
+          <select id="structureInstallment">
+            <option>Monthly</option><option>Quarterly</option><option>Half-Yearly</option><option>Annual</option>
+          </select>
+        </div>
+      </div>
+      <br>
+      <div class="grid">
+        <div class="field"><label>Admission Fee — One Time</label><input type="number" id="admissionFee" value="0" min="0"></div>
+        <div class="field"><label>Tuition Fee — Monthly</label><input type="number" id="tuitionFee" value="0" min="0"></div>
+        <div class="field"><label>Annual Fee — Once/Session</label><input type="number" id="annualFee" value="0" min="0"></div>
+        <div class="field"><label>Examination Fee</label><input type="number" id="examinationFee" value="0" min="0"></div>
+        <div class="field"><label>Computer Fee</label><input type="number" id="computerFee" value="0" min="0"></div>
+        <div class="field"><label>Activity Fee</label><input type="number" id="activityFee" value="0" min="0"></div>
+        <div class="field"><label>Development Fee</label><input type="number" id="developmentFee" value="0" min="0"></div>
+        <div class="field"><label>Transport Fee — Monthly</label><input type="number" id="transportFee" value="0" min="0"></div>
+        <div class="field"><label>Hostel Fee</label><input type="number" id="hostelFee" value="0" min="0"></div>
+        <div class="field"><label>Other Fee</label><input type="number" id="otherFee" value="0" min="0"></div>
+      </div>
+      <br>
+      <button class="primary" onclick="saveFeeStructure()">Save Fee Structure</button>
+    </div>
+    <div class="card">
+      <h2>Saved Fee Structures</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Session</th><th>Class</th><th>Installment</th><th>Tuition</th><th>Annual</th><th>Transport</th><th>Total</th><th>Action</th></tr>
+          </thead>
+          <tbody id="structureTable"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- DEMAND -->
+  <div id="demand" class="section">
+    <div class="card">
+      <h2>Generate Fee Demand (Manual for future months)</h2>
+      <div class="grid">
+        <div class="field"><label>Session</label><input id="demandSession" value="2026-27"></div>
+        <div class="field">
+          <label>Class</label>
+          <select id="demandClass">
+            <option value="">All Classes</option>
+            <option>Nursery</option><option>LKG</option><option>UKG</option>
+            <option>Class 1</option><option>Class 2</option><option>Class 3</option>
+            <option>Class 4</option><option>Class 5</option><option>Class 6</option>
+            <option>Class 7</option><option>Class 8</option><option>Class 9</option>
+            <option>Class 10</option><option>Class 11</option><option>Class 12</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Section</label>
+          <select id="demandSection">
+            <option value="">All Sections</option>
+            <option>A</option><option>B</option><option>C</option><option>D</option>
+          </select>
+        </div>
+        <div class="field"><label>Month</label><input type="month" id="demandMonth" value="2026-09"></div>
+      </div>
+      <br>
+      <button class="primary" onclick="generateMonthlyDemand()">Generate Monthly Demand</button>
+      <button class="warning" onclick="generateAnnualDemand()">Generate Annual Fee</button>
+      <button class="success" onclick="printDemandBill()">🧾 Print Class-wise Demand Bills</button>
+      <div class="help">
+        <strong>Note:</strong> नए student के लिए demand page load होते ही automatic बन जाती है।  
+        सिर्फ आने वाले महीनों के लिए Manual Generate करें।
+      </div>
+    </div>
+    <div class="card">
+      <h2>Demand Records</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Student</th><th>Admission</th><th>Class</th><th>Head</th><th>Period</th><th>Amount</th><th>Paid</th><th>Due</th><th>Status</th></tr>
+          </thead>
+          <tbody id="demandTable"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- STUDENT LEDGER -->
+  <div id="studentFee" class="section">
+    <div class="card">
+      <h2>Student Fee Ledger</h2>
+      <div class="grid">
+        <div class="field"><label>Admission Number</label><input id="studentSearch" placeholder="Enter admission number"></div>
+        <div style="display:flex;align-items:end"><button class="primary" onclick="searchStudent()">Search Student</button></div>
+      </div>
+      <div id="studentResult"></div>
+    </div>
+  </div>
+
+  <!-- DUES -->
+  <div id="dues" class="section">
+    <div class="card">
+      <h2>Class-wise Dues / Defaulters</h2>
+      <div class="grid">
+        <div class="field">
+          <label>Class</label>
+          <select id="duesClass">
+            <option value="">All Classes</option>
+            <option>Nursery</option><option>LKG</option><option>UKG</option>
+            <option>Class 1</option><option>Class 2</option><option>Class 3</option>
+            <option>Class 4</option><option>Class 5</option><option>Class 6</option>
+            <option>Class 7</option><option>Class 8</option><option>Class 9</option>
+            <option>Class 10</option><option>Class 11</option><option>Class 12</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Section</label>
+          <select id="duesSection">
+            <option value="">All Sections</option>
+            <option>A</option><option>B</option><option>C</option><option>D</option>
+          </select>
+        </div>
+        <div class="field"><label>Search</label><input id="duesSearch" placeholder="Student / Admission No."></div>
+      </div>
+      <br>
+      <button class="primary" onclick="loadDues()">Load Dues</button>
+      <button class="success" onclick="printDues()">🖨️ Print Class-wise Dues</button>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Student</th><th>Admission</th><th>Class</th><th>Annual Due</th><th>Monthly Due</th><th>Other Due</th><th>Total Due</th><th>Action</th></tr>
+          </thead>
+          <tbody id="duesTable"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- COLLECTION -->
+  <div id="collection" class="section">
+    <div class="card">
+      <h2>Fee Collection</h2>
+      <div class="grid">
+        <div class="field"><label>Admission Number</label><input id="paymentAdmission"></div>
+        <div class="field"><label>Amount</label><input type="number" id="paymentAmount" min="1"></div>
+        <div class="field">
+          <label>Payment Mode</label>
+          <select id="paymentMode">
+            <option>Cash</option><option>UPI</option><option>Bank Transfer</option><option>Cheque</option><option>Online</option>
+          </select>
+        </div>
+        <div class="field"><label>Receipt Number</label><input id="receiptNo"></div>
+        <div class="field"><label>Payment Period</label><input type="month" id="paymentMonth" value="2026-09"></div>
+        <div class="field"><label>Remarks</label><input id="paymentRemarks"></div>
+      </div>
+      <br>
+      <button class="success" onclick="collectPayment()">Collect Payment</button>
+    </div>
+    <div class="card">
+      <h2>Payment History</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Date</th><th>Student</th><th>Admission</th><th>Amount</th><th>Mode</th><th>Receipt</th><th>Action</th></tr>
+          </thead>
+          <tbody id="paymentTable"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADJUSTMENT -->
+  <div id="adjustment" class="section">
+    <div class="card">
+      <h2>Discount / Adjustment</h2>
+      <div class="grid">
+        <div class="field"><label>Admission Number</label><input id="adjustmentAdmission"></div>
+        <div class="field">
+          <label>Type</label>
+          <select id="adjustmentType">
+            <option>Discount</option><option>Scholarship</option><option>Concession</option>
+            <option>Waiver</option><option>Fine</option><option>Other</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Direction</label>
+          <select id="adjustmentDirection">
+            <option value="decrease">Decrease Fee</option>
+            <option value="increase">Increase Fee</option>
+          </select>
+        </div>
+        <div class="field"><label>Amount</label><input type="number" id="adjustmentAmount" min="1"></div>
+        <div class="field"><label>Reason</label><input id="adjustmentReason"></div>
+      </div>
+      <br>
+      <button class="warning" onclick="saveAdjustment()">Save Adjustment</button>
+    </div>
+    <div class="card">
+      <h2>Adjustment History</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Date</th><th>Student</th><th>Admission</th><th>Type</th><th>Direction</th><th>Amount</th><th>Reason</th></tr>
+          </thead>
+          <tbody id="adjustmentTable"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- REFUND -->
+  <div id="refund" class="section">
+    <div class="card">
+      <h2>Refund Management</h2>
+      <div class="grid">
+        <div class="field"><label>Admission Number</label><input id="refundAdmission"></div>
+        <div class="field"><label>Amount</label><input type="number" id="refundAmount" min="1"></div>
+        <div class="field"><label>Reason</label><input id="refundReason"></div>
+      </div>
+      <br>
+      <button class="danger" onclick="saveRefund()">Create Refund</button>
+    </div>
+    <div class="card">
+      <h2>Refund History</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Date</th><th>Student</th><th>Admission</th><th>Amount</th><th>Reason</th><th>Status</th></tr>
+          </thead>
+          <tbody id="refundTable"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- RECEIPTS -->
+  <div id="receipts" class="section">
+    <div class="card">
+      <h2>Fee Receipts</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Receipt</th><th>Date</th><th>Student</th><th>Admission</th><th>Amount</th><th>Mode</th><th>Action</th></tr>
+          </thead>
+          <tbody id="receiptTable"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- REPORTS -->
+  <div id="reports" class="section">
+    <div class="card">
+      <h2>Fee Reports</h2>
+      <button class="primary" onclick="printDues()">🖨️ Print Class Dues</button>
+      <button class="success" onclick="printDemandBill()">🧾 Print Demand Bills</button>
+      <button class="success" onclick="printCollection()">🖨️ Print Collection</button>
+      <button class="secondary" onclick="exportPaymentsCSV()">Export Payments CSV</button>
+    </div>
+    <div class="card">
+      <h2>Fee Summary</h2>
+      <div class="info-grid">
+        <div class="info-box"><small>Total Demand</small><strong id="reportDemand">₹0</strong></div>
+        <div class="info-box"><small>Total Collection</small><strong id="reportCollection">₹0</strong></div>
+        <div class="info-box"><small>Total Adjustment</small><strong id="reportAdjustment">₹0</strong></div>
+        <div class="info-box"><small>Total Due</small><strong id="reportDue">₹0</strong></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PAYMENT MODAL -->
+<div class="modal" id="paymentModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h2>Collect Student Fee</h2>
+      <button class="close" onclick="closeModal('paymentModal')">×</button>
+    </div>
+    <div id="modalStudentInfo"></div>
+    <div class="grid">
+      <div class="field"><label>Amount</label><input type="number" id="modalAmount" min="1"></div>
+      <div class="field">
+        <label>Payment Mode</label>
+        <select id="modalMode">
+          <option>Cash</option><option>UPI</option><option>Bank Transfer</option><option>Cheque</option><option>Online</option>
+        </select>
+      </div>
+      <div class="field"><label>Month</label><input type="month" id="modalMonth" value="2026-09"></div>
+      <div class="field"><label>Receipt Number</label><input id="modalReceipt"></div>
+    </div>
+    <br>
+    <button class="success" onclick="saveModalPayment()">Save Payment</button>
+  </div>
+</div>
+
+<script type="module" src="./js/fees.js"></script>
+</body>
+</html>

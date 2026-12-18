@@ -1,0 +1,29 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function me() { return get(/databases/$(database)/documents/users/$(request.auth.uid)); }
+    function role() { return me().data.role; }
+
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || role() == 'admin');
+      // Account creation/deletion should be performed by a trusted backend/Cloud Function.
+      allow create, update, delete: if signedIn() && role() == 'admin';
+    }
+
+    match /students/{studentId} {
+      allow read: if signedIn() && (role() == 'admin' || role() == 'teacher' ||
+        (role() == 'student' && me().data.studentId == studentId) ||
+        (role() == 'parent' && (me().data.studentId == studentId || me().data.childStudentId == studentId)));
+      allow create, update, delete: if signedIn() && role() == 'admin';
+    }
+
+    match /attendance/{attendanceId} {
+      allow read: if signedIn() && (role() == 'admin' || role() == 'teacher' ||
+        (role() == 'student' && me().data.studentId == resource.data.studentId) ||
+        (role() == 'parent' && (me().data.studentId == resource.data.studentId || me().data.childStudentId == resource.data.studentId)));
+      allow create: if signedIn() && (role() == 'admin' || role() == 'teacher');
+      allow update, delete: if signedIn() && role() == 'admin';
+    }
+  }
+}

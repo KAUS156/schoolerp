@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+
+<title>Transport Management | Himalayan Public School</title>
+
+<style>
+*{
+    box-sizing:border-box;
+    margin:0;
+    padding:0;
+    font-family:Arial,Helvetica,sans-serif;
+}
+
+body{
+    background:#f1f5f9;
+    color:#172033;
+}
+
+header{
+    background:linear-gradient(135deg,#0f766e,#0d9488);
+    color:#fff;
+    padding:20px 25px;
+}
+
+header h1{
+    font-size:25px;
+}
+
+header p{
+    margin-top:5px;
+    opacity:.9;
+}
+
+.container{
+    max-width:1500px;
+    margin:auto;
+    padding:20px;
+}
+
+.message{
+    display:none;
+    padding:13px;
+    border-radius:9px;
+    margin-bottom:15px;
+}
+
+.message.show{
+    display:block;
+}
+
+.message.success{
+    background:#dcfce7;
+    color:#166534;
+}
+
+.message.error{
+    background:#fee2e2;
+    color:#991b1b;
+}
+
+.stats{
+    display:grid;
+    grid-template-columns:repeat(5,1fr);
+    gap:15px;
+    margin-bottom:20px;
+}
+
+.stat{
+    background:#fff;
+    padding:20px;
+    border-radius:14px;
+    border:1px solid #e2e8f0;
+    box-shadow:0 3px 12px rgba(15,23,42,.07);
+}
+
+.stat small{
+    color:#64748b;
+    font-weight:bold;
+}
+
+.stat strong{
+    display:block;
+    margin-top:8px;
+    font-size:25px;
+}
+
+.toolbar{
+    background:#fff;
+    border:1px solid #e2e8f0;
+    border-radius:14px;
+    padding:18px;
+    margin-bottom:20px;
+}
+
+.filters{
+    display:grid;
+    grid-template-columns:repeat(5,1fr);
+    gap:12px;
+}
+
+label{
+    display:block;
+    font-size:13px;
+    font-weight:bold;
+    color:#475569;
+    margin-bottom:6px;
+}
+
+input,
+select{
+    width:100%;
+    padding:11px;
+    border:1px solid #cbd5e1;
+    border-radius:8px;
+    background:#fff;
+    outline:none;
+}
+
+input:focus,
+select:focus{
+    border-color:#0d9488;
+}
+
+.buttons{
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px;
+    margin-top:15px;
+}
+
+button{
+    border:0;
+    border-radius:8px;
+    padding:10px 16px;
+    font-weight:bold;
+    cursor:pointer;
+}
+
+.primary{
+    background:#0f766e;
+    color:#fff;
+}
+
+.secondary{
+    background:#e2e8f0;
+    color:#172033;
+}
+
+.success{
+    background:#16a34a;
+    color:#fff;
+}
+
+.danger{
+    background:#dc2626;
+    color:#fff;
+}
+
+.warning{
+    background:#d97706;
+    color:#fff;
+}
+
+.card{
+    background:#fff;
+    border:1px solid #e2e8f0;
+    border-radius:14px;
+    padding:20px;
+    margin-bottom:20px;
+    box-shadow:0 3px 12px rgba(15,23,42,.06);
+}
+
+.card h2{
+    margin-bottom:15px;
+}
+
+.table-wrap{
+    overflow-x:auto;
+}
+
+table{
+    width:100%;
+    min-width:1200px;
+    border-collapse:collapse;
+}
+
+th,
+td{
+    padding:11px;
+    border-bottom:1px solid #e2e8f0;
+    text-align:left;
+    font-size:13px;
+}
+
+th{
+    background:#ecfeff;
+    color:#134e4a;
+}
+
+.badge{
+    display:inline-block;
+    padding:5px 9px;
+    border-radius:20px;
+    font-size:11px;
+    font-weight:bold;
+}
+
+.badge.yes{
+    background:#dcfce7;
+    color:#166534;
+}
+
+.badge.no{
+    background:#fee2e2;
+    color:#991b1b;
+}
+
+.action-buttons{
+    display:flex;
+    gap:6px;
+    flex-wrap:wrap;
+}
+
+.small{
+    padding:7px 10px;
+    font-size:12px;
+}
+
+.empty{
+    text-align:center;
+    padding:35px;
+    color:#64748b;
+}
+
+.modal{
+    display:none;
+    position:fixed;
+    inset:0;
+    background:rgba(0,0,0,.55);
+    z-index:1000;
+    align-items:center;
+    justify-content:center;
+    padding:20px;
+}
+
+.modal.show{
+    display:flex;
+}
+
+.modal-box{
+    width:100%;
+    max-width:850px;
+    max-height:90vh;
+    overflow:auto;
+    background:#fff;
+    border-radius:15px;
+    padding:25px;
+}
+
+.modal-header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:20px;
+}
+
+.close{
+    width:35px;
+    height:35px;
+    border-radius:50%;
+    padding:0;
+    background:#e2e8f0;
+    font-size:20px;
+}
+
+.form-grid{
+    display:grid;
+    grid-template-columns:repeat(2,1fr);
+    gap:15px;
+}
+
+.info{
+    background:#f8fafc;
+    padding:15px;
+    border-radius:10px;
+    margin-bottom:20px;
+}
+
+@media(max-width:1100px){
+    .stats{
+        grid-template-columns:repeat(3,1fr);
+    }
+
+    .filters{
+        grid-template-columns:repeat(2,1fr);
+    }
+}
+
+@media(max-width:650px){
+    .stats,
+    .filters,
+    .form-grid{
+        grid-template-columns:1fr;
+    }
+
+    .container{
+        padding:12px;
+    }
+
+    header h1{
+        font-size:20px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>Himalayan Public School</h1>
+    <p>Transport Management System — Session <strong id="sessionText">2026-27</strong></p>
+</header>
+
+<main class="container">
+
+<div id="message" class="message"></div>
+
+<!-- STATS -->
+
+<section class="stats">
+
+    <div class="stat">
+        <small>Total Students</small>
+        <strong id="totalStudents">0</strong>
+    </div>
+
+    <div class="stat">
+        <small>Transport Students</small>
+        <strong id="transportStudents">0</strong>
+    </div>
+
+    <div class="stat">
+        <small>Without Transport</small>
+        <strong id="withoutTransport">0</strong>
+    </div>
+
+    <div class="stat">
+        <small>Monthly Transport Fee</small>
+        <strong id="totalMonthlyFee">₹0</strong>
+    </div>
+
+    <div class="stat">
+        <small>Routes</small>
+        <strong id="totalRoutes">0</strong>
+    </div>
+
+</section>
+
+
+<!-- FILTER -->
+
+<section class="toolbar">
+
+    <div class="filters">
+
+        <div>
+            <label>Class</label>
+
+            <select id="classFilter">
+                <option value="">All Classes</option>
+                <option>Nursery</option>
+                <option>LKG</option>
+                <option>UKG</option>
+                <option>Class 1</option>
+                <option>Class 2</option>
+                <option>Class 3</option>
+                <option>Class 4</option>
+                <option>Class 5</option>
+                <option>Class 6</option>
+                <option>Class 7</option>
+                <option>Class 8</option>
+                <option>Class 9</option>
+                <option>Class 10</option>
+                <option>Class 11</option>
+                <option>Class 12</option>
+            </select>
+        </div>
+
+        <div>
+            <label>Section</label>
+
+            <select id="sectionFilter">
+                <option value="">All Sections</option>
+                <option>A</option>
+                <option>B</option>
+                <option>C</option>
+                <option>D</option>
+            </select>
+        </div>
+
+        <div>
+            <label>Route</label>
+
+            <input
+                type="text"
+                id="routeFilter"
+                placeholder="Search route">
+        </div>
+
+        <div>
+            <label>Search</label>
+
+            <input
+                type="search"
+                id="searchInput"
+                placeholder="Name / Admission No.">
+        </div>
+
+        <div>
+            <label>Transport Status</label>
+
+            <select id="statusFilter">
+
+                <option value="yes">
+                    Transport Students
+                </option>
+
+                <option value="all">
+                    All Students
+                </option>
+
+                <option value="no">
+                    Without Transport
+                </option>
+
+            </select>
+
+        </div>
+
+    </div>
+
+    <div class="buttons">
+
+        <button
+            class="primary"
+            id="refreshBtn">
+            Refresh
+        </button>
+
+        <button
+            class="success"
+            id="printBtn">
+            Print Transport List
+        </button>
+
+        <button
+            class="secondary"
+            id="printAllBtn">
+            Print All Students
+        </button>
+
+    </div>
+
+</section>
+
+
+<!-- TRANSPORT STUDENTS -->
+
+<section class="card">
+
+    <h2>Transport Student List</h2>
+
+    <div class="table-wrap">
+
+        <table>
+
+            <thead>
+
+                <tr>
+                    <th>#</th>
+                    <th>Student Name</th>
+                    <th>Admission No.</th>
+                    <th>Class</th>
+                    <th>Section</th>
+                    <th>Parent Mobile</th>
+                    <th>Transport</th>
+                    <th>Route</th>
+                    <th>Vehicle</th>
+                    <th>Pickup Point</th>
+                    <th>Driver</th>
+                    <th>Monthly Fee</th>
+                    <th>Action</th>
+                </tr>
+
+            </thead>
+
+            <tbody id="transportTable">
+
+                <tr>
+                    <td colspan="13" class="empty">
+                        Loading students...
+                    </td>
+                </tr>
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</section>
+
+
+<!-- ROUTE SUMMARY -->
+
+<section class="card">
+
+    <h2>Route-wise Summary</h2>
+
+    <div class="table-wrap">
+
+        <table>
+
+            <thead>
+
+                <tr>
+                    <th>Route</th>
+                    <th>Students</th>
+                    <th>Monthly Fee</th>
+                    <th>Vehicle</th>
+                    <th>Driver</th>
+                    <th>Action</th>
+                </tr>
+
+            </thead>
+
+            <tbody id="routeTable">
+
+                <tr>
+                    <td colspan="6" class="empty">
+                        No route data
+                    </td>
+                </tr>
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</section>
+
+</main>
+
+
+<!-- EDIT MODAL -->
+
+<div class="modal" id="transportModal">
+
+    <div class="modal-box">
+
+        <div class="modal-header">
+
+            <h2>Transport Details</h2>
+
+            <button
+                class="close"
+                id="closeModal">
+                ×
+            </button>
+
+        </div>
+
+        <div id="studentInfo" class="info"></div>
+
+        <div class="form-grid">
+
+            <div>
+                <label>Transport Required</label>
+
+                <select id="transportRequired">
+
+                    <option value="Yes">Yes</option>
+                    <option value="No">No</option>
+
+                </select>
+            </div>
+
+            <div>
+                <label>Route</label>
+
+                <input id="transportRoute"
+                       placeholder="e.g. Chakia Route">
+            </div>
+
+            <div>
+                <label>Vehicle Number</label>
+
+                <input id="vehicleNo"
+                       placeholder="e.g. BR05AB1234">
+            </div>
+
+            <div>
+                <label>Vehicle Type</label>
+
+                <input id="vehicleType"
+                       placeholder="Bus / Van">
+            </div>
+
+            <div>
+                <label>Pickup Point</label>
+
+                <input id="pickupPoint"
+                       placeholder="Pickup location">
+            </div>
+
+            <div>
+                <label>Drop Point</label>
+
+                <input id="dropPoint"
+                       placeholder="Drop location">
+            </div>
+
+            <div>
+                <label>Driver Name</label>
+
+                <input id="driverName"
+                       placeholder="Driver name">
+            </div>
+
+            <div>
+                <label>Driver Mobile</label>
+
+                <input id="driverMobile"
+                       placeholder="10 digit mobile">
+            </div>
+
+            <div>
+                <label>Transport Fee / Month</label>
+
+                <input
+                    type="number"
+                    id="transportFee"
+                    min="0"
+                    value="0">
+            </div>
+
+            <div>
+                <label>Session</label>
+
+                <input
+                    id="transportSession"
+                    value="2026-27">
+            </div>
+
+        </div>
+
+        <div class="buttons">
+
+            <button
+                class="success"
+                id="saveTransport">
+                Save Transport Details
+            </button>
+
+            <button
+                class="secondary"
+                id="cancelModal">
+                Cancel
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<script type="module" src="./js/transport.js"></script>
+
+</body>
+</html>

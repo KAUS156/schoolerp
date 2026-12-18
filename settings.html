@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Teacher Attendance | Himalayan Public School</title>
+
+<style>
+*{
+    box-sizing:border-box;
+    margin:0;
+    padding:0;
+    font-family:Arial,Helvetica,sans-serif;
+}
+
+body{
+    background:#f1f5f9;
+    color:#172033;
+}
+
+header{
+    background:linear-gradient(135deg,#062b63,#1565c0);
+    color:white;
+    padding:18px 25px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+}
+
+header h1{
+    font-size:23px;
+}
+
+header p{
+    margin-top:5px;
+    opacity:.85;
+    font-size:13px;
+}
+
+.container{
+    max-width:1100px;
+    margin:auto;
+    padding:25px;
+}
+
+.card{
+    background:white;
+    border-radius:15px;
+    padding:22px;
+    margin-bottom:20px;
+    box-shadow:0 4px 18px rgba(15,23,42,.08);
+}
+
+.login-card{
+    max-width:450px;
+    margin:50px auto;
+}
+
+h2{
+    color:#123b73;
+    margin-bottom:18px;
+}
+
+.field{
+    margin-bottom:15px;
+}
+
+label{
+    display:block;
+    font-size:13px;
+    font-weight:bold;
+    color:#475569;
+    margin-bottom:7px;
+}
+
+input,
+select{
+    width:100%;
+    padding:12px;
+    border:1px solid #cbd5e1;
+    border-radius:8px;
+    font-size:14px;
+}
+
+button{
+    border:0;
+    padding:11px 16px;
+    border-radius:8px;
+    cursor:pointer;
+    font-weight:bold;
+}
+
+.primary{
+    background:#173b70;
+    color:white;
+}
+
+.success{
+    background:#15803d;
+    color:white;
+}
+
+.danger{
+    background:#dc2626;
+    color:white;
+}
+
+.secondary{
+    background:#e2e8f0;
+    color:#172033;
+}
+
+.full{
+    width:100%;
+}
+
+.message{
+    padding:13px;
+    border-radius:9px;
+    margin-bottom:15px;
+    display:none;
+}
+
+.message.show{
+    display:block;
+}
+
+.message.success{
+    background:#dcfce7;
+    color:#166534;
+}
+
+.message.error{
+    background:#fee2e2;
+    color:#991b1b;
+}
+
+.message.info{
+    background:#dbeafe;
+    color:#1e40af;
+}
+
+.teacher-info{
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:12px;
+}
+
+.info{
+    background:#f8fafc;
+    border-radius:10px;
+    padding:14px;
+}
+
+.info small{
+    color:#64748b;
+}
+
+.info strong{
+    display:block;
+    margin-top:5px;
+}
+
+.camera-box{
+    text-align:center;
+}
+
+video,
+#capturedImage{
+    width:100%;
+    max-width:500px;
+    border-radius:12px;
+    background:#111827;
+    margin:auto;
+    display:block;
+}
+
+#capturedImage{
+    display:none;
+    margin-top:12px;
+}
+
+.camera-buttons{
+    margin-top:12px;
+    display:flex;
+    justify-content:center;
+    gap:10px;
+    flex-wrap:wrap;
+}
+
+.gps-box{
+    background:#f8fafc;
+    border:1px solid #e2e8f0;
+    padding:15px;
+    border-radius:10px;
+    line-height:1.7;
+}
+
+.status-ok{
+    color:#15803d;
+    font-weight:bold;
+}
+
+.status-bad{
+    color:#dc2626;
+    font-weight:bold;
+}
+
+.table-wrap{
+    overflow-x:auto;
+}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+    min-width:750px;
+}
+
+th,
+td{
+    padding:11px;
+    border-bottom:1px solid #e2e8f0;
+    text-align:left;
+    font-size:13px;
+}
+
+th{
+    background:#f1f5f9;
+}
+
+.badge{
+    display:inline-block;
+    padding:5px 9px;
+    border-radius:20px;
+    font-size:11px;
+    font-weight:bold;
+}
+
+.badge.present{
+    background:#dcfce7;
+    color:#166534;
+}
+
+.badge.failed{
+    background:#fee2e2;
+    color:#991b1b;
+}
+
+.hidden{
+    display:none !important;
+}
+
+.logout{
+    background:#dc2626;
+    color:white;
+}
+
+.actions{
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+}
+
+@media(max-width:800px){
+    .teacher-info{
+        grid-template-columns:repeat(2,1fr);
+    }
+
+    header{
+        flex-direction:column;
+        align-items:flex-start;
+        gap:10px;
+    }
+}
+
+@media(max-width:500px){
+    .container{
+        padding:12px;
+    }
+
+    .teacher-info{
+        grid-template-columns:1fr;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+
+<div>
+<h1>Himalayan Public School</h1>
+<p>Teacher Attendance System</p>
+</div>
+
+<button
+    id="logoutBtn"
+    class="logout hidden"
+    onclick="teacherLogout()">
+    Logout
+</button>
+
+</header>
+
+
+<div class="container">
+
+
+<!-- ==================================================
+LOGIN
+================================================== -->
+
+<div id="loginSection" class="card login-card">
+
+<h2>Teacher Login</h2>
+
+<div id="loginMessage" class="message"></div>
+
+<div class="field">
+
+<label>Teacher ID</label>
+
+<input
+    type="text"
+    id="teacherId"
+    placeholder="Enter Teacher ID"
+    autocomplete="username">
+
+</div>
+
+<div class="field">
+
+<label>Password</label>
+
+<input
+    type="password"
+    id="teacherPassword"
+    placeholder="Enter Password"
+    autocomplete="current-password">
+
+</div>
+
+<button
+    class="primary full"
+    onclick="teacherLogin()">
+
+Login
+
+</button>
+
+<div style="
+margin-top:15px;
+background:#eff6ff;
+padding:12px;
+border-radius:8px;
+font-size:13px;
+color:#1e40af;
+">
+
+<strong>Demo Login</strong><br>
+Teacher ID: <b>teacher01</b><br>
+Password: <b>Teacher@123</b>
+
+</div>
+
+</div>
+
+
+<!-- ==================================================
+MAIN ATTENDANCE
+================================================== -->
+
+<div id="attendanceSection" class="hidden">
+
+
+<div class="card">
+
+<h2>Teacher Attendance</h2>
+
+<div class="teacher-info">
+
+<div class="info">
+<small>Teacher ID</small>
+<strong id="showTeacherId">-</strong>
+</div>
+
+<div class="info">
+<small>Date</small>
+<strong id="currentDate">-</strong>
+</div>
+
+<div class="info">
+<small>Time</small>
+<strong id="currentTime">-</strong>
+</div>
+
+<div class="info">
+<small>Attendance</small>
+<strong id="todayStatus">Not Marked</strong>
+</div>
+
+</div>
+
+</div>
+
+
+<!-- ==================================================
+GPS
+================================================== -->
+
+<div class="card">
+
+<h2>1. School GPS Verification</h2>
+
+<div class="gps-box">
+
+<div>
+GPS Status:
+<strong id="gpsStatus">Not checked</strong>
+</div>
+
+<div>
+Your Latitude:
+<strong id="userLatitude">-</strong>
+</div>
+
+<div>
+Your Longitude:
+<strong id="userLongitude">-</strong>
+</div>
+
+<div>
+Distance from School:
+<strong id="distanceFromSchool">-</strong>
+</div>
+
+<div>
+Allowed Radius:
+<strong id="allowedRadius">100 meters</strong>
+</div>
+
+</div>
+
+<br>
+
+<button
+    class="primary"
+    onclick="checkGPS()">
+
+Check My Location
+
+</button>
+
+</div>
+
+
+<!-- ==================================================
+CAMERA
+================================================== -->
+
+<div class="card camera-box">
+
+<h2>2. Live Camera Verification</h2>
+
+<video
+    id="camera"
+    autoplay
+    playsinline>
+</video>
+
+<img
+    id="capturedImage"
+    alt="Captured attendance photo">
+
+<canvas
+    id="photoCanvas"
+    class="hidden">
+</canvas>
+
+<div class="camera-buttons">
+
+<button
+    class="primary"
+    onclick="startCamera()">
+
+Start Camera
+
+</button>
+
+<button
+    class="success"
+    onclick="capturePhoto()">
+
+Capture Photo
+
+</button>
+
+<button
+    class="secondary"
+    onclick="retakePhoto()">
+
+Retake
+
+</button>
+
+</div>
+
+<p
+id="cameraStatus"
+style="
+margin-top:12px;
+color:#64748b;
+font-size:13px;
+">
+
+Camera not started.
+
+</p>
+
+</div>
+
+
+<!-- ==================================================
+MARK ATTENDANCE
+================================================== -->
+
+<div class="card">
+
+<h2>3. Mark Attendance</h2>
+
+<div id="attendanceMessage" class="message"></div>
+
+<div class="actions">
+
+<button
+    class="success"
+    id="markAttendanceBtn"
+    onclick="markAttendance()">
+
+Mark Present
+
+</button>
+
+<button
+    class="secondary"
+    onclick="refreshTodayStatus()">
+
+Refresh Status
+
+</button>
+
+</div>
+
+<div
+class="help"
+style="
+margin-top:15px;
+background:#eff6ff;
+padding:12px;
+border-radius:8px;
+color:#1e40af;
+font-size:13px;
+line-height:1.6;
+">
+
+Attendance will be saved with:
+
+GPS location + distance + date/time + teacher ID + camera verification status.
+
+</div>
+
+</div>
+
+
+<!-- ==================================================
+HISTORY
+================================================== -->
+
+<div class="card">
+
+<div style="
+display:flex;
+justify-content:space-between;
+align-items:center;
+margin-bottom:15px;
+">
+
+<h2 style="margin:0">
+My Attendance History
+</h2>
+
+<button
+    class="secondary"
+    onclick="loadAttendanceHistory()">
+
+Refresh
+
+</button>
+
+</div>
+
+<div class="table-wrap">
+
+<table>
+
+<thead>
+
+<tr>
+<th>Date</th>
+<th>Time</th>
+<th>Teacher ID</th>
+<th>Latitude</th>
+<th>Longitude</th>
+<th>Distance</th>
+<th>Camera</th>
+<th>Status</th>
+</tr>
+
+</thead>
+
+<tbody id="attendanceTable">
+
+<tr>
+<td colspan="8" style="text-align:center">
+Loading...
+</td>
+</tr>
+
+</tbody>
+
+</table>
+
+</div>
+
+</div>
+
+
+</div>
+
+</div>
+
+
+<script type="module" src="./js/teacher-attendance.js"></script>
+
+</body>
+</html>

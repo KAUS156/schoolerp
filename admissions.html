@@ -1,0 +1,1363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+
+<title>Admissions | Himalayan Public School</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial,Helvetica,sans-serif;
+}
+
+body{
+    background:#f4f7fb;
+    color:#1f2937;
+}
+
+.topbar{
+    background:linear-gradient(135deg,#062b63,#1565c0);
+    color:#fff;
+    min-height:72px;
+    padding:10px 24px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    box-shadow:0 3px 15px rgba(0,0,0,.15);
+}
+
+.school{
+    display:flex;
+    align-items:center;
+    gap:13px;
+}
+
+.logo{
+    width:52px;
+    height:52px;
+    background:#fff;
+    color:#0b3d91;
+    border-radius:50%;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    font-weight:900;
+    border:3px solid #dbeafe;
+}
+
+.school h1{
+    font-size:20px;
+}
+
+.school p{
+    font-size:12px;
+    margin-top:4px;
+    opacity:.9;
+}
+
+.top-actions{
+    display:flex;
+    gap:8px;
+}
+
+.btn{
+    border:0;
+    border-radius:8px;
+    padding:10px 15px;
+    cursor:pointer;
+    font-weight:700;
+}
+
+.back-btn{
+    background:#fff;
+    color:#0b3d91;
+}
+
+.logout-btn{
+    background:#dc2626;
+    color:#fff;
+}
+
+.container{
+    max-width:1500px;
+    margin:auto;
+    padding:25px;
+}
+
+.page-title{
+    margin-bottom:20px;
+}
+
+.page-title h2{
+    color:#123b73;
+    font-size:28px;
+}
+
+.page-title p{
+    color:#64748b;
+    margin-top:5px;
+}
+
+.status{
+    display:none;
+    padding:13px 16px;
+    border-radius:9px;
+    margin-bottom:20px;
+    font-size:14px;
+    font-weight:600;
+}
+
+.status.show{
+    display:block;
+}
+
+.status.success{
+    background:#dcfce7;
+    color:#166534;
+}
+
+.status.error{
+    background:#fee2e2;
+    color:#991b1b;
+}
+
+.status.info{
+    background:#dbeafe;
+    color:#1e40af;
+}
+
+.stats{
+    display:grid;
+    grid-template-columns:repeat(5,1fr);
+    gap:15px;
+    margin-bottom:25px;
+}
+
+.stat{
+    background:#fff;
+    padding:18px;
+    border-radius:13px;
+    box-shadow:0 4px 16px rgba(15,23,42,.07);
+    border-left:4px solid #2563eb;
+}
+
+.stat p{
+    color:#64748b;
+    font-size:12px;
+    margin-bottom:8px;
+}
+
+.stat h3{
+    color:#123b73;
+    font-size:25px;
+}
+
+.card{
+    background:#fff;
+    padding:22px;
+    border-radius:14px;
+    box-shadow:0 5px 20px rgba(15,23,42,.07);
+    margin-bottom:25px;
+}
+
+.card-header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    border-bottom:1px solid #e5e7eb;
+    padding-bottom:15px;
+    margin-bottom:20px;
+}
+
+.card-header h3{
+    color:#123b73;
+    font-size:19px;
+}
+
+.badge{
+    background:#e0edff;
+    color:#1554a3;
+    padding:6px 11px;
+    border-radius:20px;
+    font-size:12px;
+    font-weight:700;
+}
+
+.form-grid{
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:17px;
+}
+
+.section-title{
+    grid-column:1/-1;
+    color:#0b4a8b;
+    font-size:15px;
+    font-weight:800;
+    border-bottom:1px solid #e5e7eb;
+    padding-bottom:8px;
+    margin-top:7px;
+}
+
+.group{
+    display:flex;
+    flex-direction:column;
+}
+
+.group.full{
+    grid-column:1/-1;
+}
+
+label{
+    font-size:13px;
+    font-weight:700;
+    color:#374151;
+    margin-bottom:7px;
+}
+
+label span{
+    color:#dc2626;
+}
+
+input,
+select,
+textarea{
+    width:100%;
+    padding:11px 12px;
+    border:1px solid #d1d5db;
+    border-radius:8px;
+    outline:none;
+    font-size:14px;
+    background:#fff;
+}
+
+input:focus,
+select:focus,
+textarea:focus{
+    border-color:#2563eb;
+    box-shadow:0 0 0 3px rgba(37,99,235,.1);
+}
+
+input[readonly]{
+    background:#f1f5f9;
+    font-weight:800;
+}
+
+textarea{
+    min-height:85px;
+    resize:vertical;
+}
+
+/* FEE */
+.fee-box{
+    grid-column:1/-1;
+    background:#f8fbff;
+    border:1px solid #dbeafe;
+    border-radius:12px;
+    padding:18px;
+}
+
+.fee-grid{
+    display:grid;
+    grid-template-columns:repeat(5,1fr);
+    gap:15px;
+}
+
+.total-box{
+    background:#eff6ff;
+    border:1px solid #bfdbfe;
+    border-radius:8px;
+    padding:5px;
+}
+
+.total-box input{
+    color:#1d4ed8;
+    font-weight:900;
+}
+
+.due-box{
+    background:#fff7ed;
+    border:1px solid #fed7aa;
+    border-radius:8px;
+    padding:5px;
+}
+
+.due-box input{
+    color:#c2410c;
+    font-weight:900;
+}
+
+/* TRANSPORT */
+.transport-box{
+    grid-column:1/-1;
+    background:#f0fdf4;
+    border:1px solid #bbf7d0;
+    border-radius:12px;
+    padding:18px;
+}
+
+.transport-box h4{
+    color:#166534;
+    margin-bottom:15px;
+}
+
+.transport-grid{
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:15px;
+}
+
+.form-actions{
+    margin-top:22px;
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+}
+
+.save-btn{
+    background:#16a34a;
+    color:#fff;
+    min-width:160px;
+}
+
+.save-btn:disabled{
+    background:#94a3b8;
+    cursor:not-allowed;
+}
+
+.reset-btn{
+    background:#64748b;
+    color:#fff;
+}
+
+.print-btn{
+    background:#7c3aed;
+    color:#fff;
+}
+
+.toolbar{
+    display:flex;
+    gap:12px;
+    margin-bottom:18px;
+    flex-wrap:wrap;
+}
+
+.search{
+    flex:1;
+    min-width:250px;
+}
+
+.filter{
+    min-width:170px;
+}
+
+.table-wrap{
+    overflow-x:auto;
+    border:1px solid #e5e7eb;
+    border-radius:10px;
+}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+    min-width:1700px;
+}
+
+th{
+    background:#f1f5f9;
+    padding:13px;
+    font-size:12px;
+    text-align:left;
+    white-space:nowrap;
+    color:#334155;
+}
+
+td{
+    padding:12px;
+    border-top:1px solid #e5e7eb;
+    font-size:13px;
+    white-space:nowrap;
+}
+
+tr:hover td{
+    background:#f8fbff;
+}
+
+.student-name{
+    color:#123b73;
+    font-weight:800;
+}
+
+.small-text{
+    color:#64748b;
+    font-size:11px;
+    margin-top:3px;
+}
+
+.class-badge{
+    background:#eef2ff;
+    color:#4338ca;
+    padding:5px 9px;
+    border-radius:15px;
+    font-size:11px;
+    font-weight:700;
+}
+
+.paid{
+    color:#15803d;
+    font-weight:800;
+}
+
+.due{
+    color:#dc2626;
+    font-weight:800;
+}
+
+.fee-paid{
+    background:#dcfce7;
+    color:#166534;
+    padding:5px 8px;
+    border-radius:15px;
+    font-size:11px;
+    font-weight:700;
+}
+
+.fee-partial{
+    background:#fef3c7;
+    color:#92400e;
+    padding:5px 8px;
+    border-radius:15px;
+    font-size:11px;
+    font-weight:700;
+}
+
+.fee-due{
+    background:#fee2e2;
+    color:#991b1b;
+    padding:5px 8px;
+    border-radius:15px;
+    font-size:11px;
+    font-weight:700;
+}
+
+.transport-yes{
+    background:#dcfce7;
+    color:#166534;
+    padding:5px 8px;
+    border-radius:15px;
+    font-size:11px;
+    font-weight:700;
+}
+
+.transport-no{
+    background:#f1f5f9;
+    color:#64748b;
+    padding:5px 8px;
+    border-radius:15px;
+    font-size:11px;
+    font-weight:700;
+}
+
+.action-buttons{
+    display:flex;
+    gap:5px;
+}
+
+.action{
+    border:0;
+    padding:7px 9px;
+    border-radius:6px;
+    cursor:pointer;
+    font-size:11px;
+    font-weight:700;
+}
+
+.edit{
+    background:#dbeafe;
+    color:#1d4ed8;
+}
+
+.print-row{
+    background:#ede9fe;
+    color:#6d28d9;
+}
+
+.delete{
+    background:#fee2e2;
+    color:#b91c1c;
+}
+
+.empty{
+    text-align:center;
+    padding:45px 20px;
+    color:#64748b;
+}
+
+.loading{
+    text-align:center;
+    padding:30px;
+    color:#64748b;
+}
+
+.modal{
+    display:none;
+    position:fixed;
+    inset:0;
+    background:rgba(0,0,0,.5);
+    z-index:1000;
+    justify-content:center;
+    align-items:center;
+    padding:20px;
+}
+
+.modal.show{
+    display:flex;
+}
+
+.modal-box{
+    width:100%;
+    max-width:430px;
+    background:#fff;
+    border-radius:14px;
+    padding:25px;
+}
+
+.modal-box h3{
+    color:#123b73;
+    margin-bottom:10px;
+}
+
+.modal-box p{
+    color:#64748b;
+    line-height:1.6;
+    margin-bottom:20px;
+}
+
+.modal-actions{
+    display:flex;
+    justify-content:flex-end;
+    gap:10px;
+}
+
+.cancel-btn{
+    background:#e5e7eb;
+    color:#374151;
+}
+
+.confirm-btn{
+    background:#dc2626;
+    color:#fff;
+}
+
+@media(max-width:1200px){
+
+    .stats{
+        grid-template-columns:repeat(3,1fr);
+    }
+
+    .form-grid{
+        grid-template-columns:repeat(2,1fr);
+    }
+
+    .fee-grid{
+        grid-template-columns:repeat(3,1fr);
+    }
+
+    .transport-grid{
+        grid-template-columns:repeat(2,1fr);
+    }
+}
+
+@media(max-width:700px){
+
+    .topbar{
+        flex-direction:column;
+        align-items:flex-start;
+        gap:10px;
+    }
+
+    .top-actions{
+        width:100%;
+    }
+
+    .top-actions .btn{
+        flex:1;
+    }
+
+    .container{
+        padding:15px;
+    }
+
+    .stats{
+        grid-template-columns:repeat(2,1fr);
+    }
+
+    .form-grid,
+    .fee-grid,
+    .transport-grid{
+        grid-template-columns:1fr;
+    }
+
+    .group.full,
+    .fee-box,
+    .transport-box,
+    .section-title{
+        grid-column:1;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header class="topbar">
+
+    <div class="school">
+
+        <div class="logo">
+            HPS
+        </div>
+
+        <div>
+            <h1>Himalayan Public School</h1>
+            <p>Student Admission & Fee Management</p>
+        </div>
+
+    </div>
+
+    <div class="top-actions">
+
+        <button
+            class="btn back-btn"
+            onclick="goAdmin()">
+            ← Admin Dashboard
+        </button>
+
+        <button
+            class="btn logout-btn"
+            id="logoutBtn">
+            Logout
+        </button>
+
+    </div>
+
+</header>
+
+<main class="container">
+
+<div class="page-title">
+
+    <h2>Student Admission</h2>
+
+    <p>
+        Register students, admission fees and transport information.
+    </p>
+
+</div>
+
+<div id="statusMessage" class="status"></div>
+
+<!-- STATS -->
+
+<div class="stats">
+
+    <div class="stat">
+        <p>Total Admissions</p>
+        <h3 id="totalAdmissions">0</h3>
+    </div>
+
+    <div class="stat">
+        <p>2026-27 Admissions</p>
+        <h3 id="sessionAdmissions">0</h3>
+    </div>
+
+    <div class="stat">
+        <p>Today's Admissions</p>
+        <h3 id="todayAdmissions">0</h3>
+    </div>
+
+    <div class="stat">
+        <p>Total Fee</p>
+        <h3 id="totalFee">₹0</h3>
+    </div>
+
+    <div class="stat">
+        <p>Total Due</p>
+        <h3 id="totalDue">₹0</h3>
+    </div>
+
+</div>
+
+<!-- ADMISSION FORM -->
+
+<section class="card">
+
+<div class="card-header">
+
+    <h3 id="formTitle">
+        New Student Admission
+    </h3>
+
+    <span class="badge">
+        Academic Session 2026-27
+    </span>
+
+</div>
+
+<form id="admissionForm">
+
+<input
+    type="hidden"
+    id="editStudentId">
+
+<div class="form-grid">
+
+<!-- ADMISSION -->
+
+<div class="section-title">
+    Admission Information
+</div>
+
+<div class="group">
+
+    <label>
+        Admission No. <span>*</span>
+    </label>
+
+    <input
+        type="text"
+        id="admissionNo"
+        readonly
+        placeholder="Auto Generated">
+
+</div>
+
+<div class="group">
+
+    <label>
+        Admission Date <span>*</span>
+    </label>
+
+    <input
+        type="date"
+        id="admissionDate"
+        required>
+
+</div>
+
+<div class="group">
+
+    <label>
+        Session <span>*</span>
+    </label>
+
+    <select id="session" required>
+
+        <option value="2026-27">2026-27</option>
+        <option value="2027-28">2027-28</option>
+
+    </select>
+
+</div>
+
+<div class="group">
+
+    <label>
+        Class <span>*</span>
+    </label>
+
+    <select id="className" required>
+
+        <option value="">Select Class</option>
+
+        <option>Nursery</option>
+        <option>LKG</option>
+        <option>UKG</option>
+        <option>Class 1</option>
+        <option>Class 2</option>
+        <option>Class 3</option>
+        <option>Class 4</option>
+        <option>Class 5</option>
+        <option>Class 6</option>
+        <option>Class 7</option>
+        <option>Class 8</option>
+        <option>Class 9</option>
+        <option>Class 10</option>
+        <option>Class 11</option>
+        <option>Class 12</option>
+
+    </select>
+
+</div>
+
+<!-- STUDENT -->
+
+<div class="section-title">
+    Student Information
+</div>
+
+<div class="group">
+
+    <label>
+        Student Name <span>*</span>
+    </label>
+
+    <input
+        type="text"
+        id="studentName"
+        placeholder="Student full name"
+        required>
+
+</div>
+
+<div class="group">
+
+    <label>
+        Father's Name <span>*</span>
+    </label>
+
+    <input
+        type="text"
+        id="fatherName"
+        placeholder="Father's name"
+        required>
+
+</div>
+
+<div class="group">
+
+    <label>
+        Mother's Name
+    </label>
+
+    <input
+        type="text"
+        id="motherName"
+        placeholder="Mother's name">
+
+</div>
+
+<div class="group">
+
+    <label>
+        Date of Birth <span>*</span>
+    </label>
+
+    <input
+        type="date"
+        id="dob"
+        required>
+
+</div>
+
+<div class="group">
+
+    <label>
+        Gender <span>*</span>
+    </label>
+
+    <select id="gender" required>
+
+        <option value="">Select Gender</option>
+        <option>Male</option>
+        <option>Female</option>
+        <option>Other</option>
+
+    </select>
+
+</div>
+
+<div class="group">
+
+    <label>Category</label>
+
+    <select id="category">
+
+        <option value="">Select Category</option>
+        <option>General</option>
+        <option>OBC</option>
+        <option>SC</option>
+        <option>ST</option>
+        <option>EWS</option>
+        <option>Other</option>
+
+    </select>
+
+</div>
+
+<div class="group">
+
+    <label>
+        Mobile Number <span>*</span>
+    </label>
+
+    <input
+        type="tel"
+        id="mobile"
+        maxlength="10"
+        placeholder="10 digit mobile"
+        required>
+
+</div>
+
+<div class="group">
+
+    <label>Email</label>
+
+    <input
+        type="email"
+        id="email"
+        placeholder="Parent email">
+
+</div>
+
+<div class="group full">
+
+    <label>
+        Address <span>*</span>
+    </label>
+
+    <textarea
+        id="address"
+        placeholder="Complete address"
+        required></textarea>
+
+</div>
+
+<!-- TRANSPORT -->
+
+<div class="section-title">
+    Transport Information
+</div>
+
+<div class="transport-box">
+
+<h4>🚌 School Transport</h4>
+
+<div class="transport-grid">
+
+<div class="group">
+
+<label>
+    Transport Required <span>*</span>
+</label>
+
+<select id="transportRequired">
+
+    <option value="No">No</option>
+    <option value="Yes">Yes</option>
+
+</select>
+
+</div>
+
+<div class="group">
+
+<label>
+    Transport Route
+</label>
+
+<input
+    type="text"
+    id="transportRoute"
+    placeholder="Example: Chakia Route">
+
+</div>
+
+<div class="group">
+
+<label>
+    Pickup Point / Stop
+</label>
+
+<input
+    type="text"
+    id="transportStop"
+    placeholder="Example: Main Chowk">
+
+</div>
+
+<div class="group">
+
+<label>
+    Vehicle No.
+</label>
+
+<input
+    type="text"
+    id="transportVehicle"
+    placeholder="Example: BR05PA1234">
+
+</div>
+
+<div class="group">
+
+<label>
+    Transport Fee / Month
+</label>
+
+<input
+    type="number"
+    id="transportFee"
+    min="0"
+    value="0">
+
+</div>
+
+</div>
+
+</div>
+
+<!-- FEE -->
+
+<div class="section-title">
+    Admission Fee Details
+</div>
+
+<div class="fee-box">
+
+<div class="fee-grid">
+
+<div class="group">
+
+<label>
+    Admission Fee
+</label>
+
+<input
+    type="number"
+    id="admissionFee"
+    min="0"
+    value="0">
+
+</div>
+
+<div class="group">
+
+<label>
+    Annual Fee
+</label>
+
+<input
+    type="number"
+    id="annualFee"
+    min="0"
+    value="0">
+
+</div>
+
+<div class="group">
+
+<label>
+    Tuition Fee
+</label>
+
+<input
+    type="number"
+    id="tuitionFee"
+    min="0"
+    value="0">
+
+</div>
+
+<div class="group">
+
+<label>
+    Other Fee
+</label>
+
+<input
+    type="number"
+    id="otherFee"
+    min="0"
+    value="0">
+
+</div>
+
+<div class="group total-box">
+
+<label>
+    Total Fee
+</label>
+
+<input
+    type="number"
+    id="totalFeeInput"
+    value="0"
+    readonly>
+
+</div>
+
+<div class="group">
+
+<label>
+    Paid Fee
+</label>
+
+<input
+    type="number"
+    id="paidFee"
+    min="0"
+    value="0">
+
+</div>
+
+<div class="group due-box">
+
+<label>
+    Due Fee
+</label>
+
+<input
+    type="number"
+    id="dueFee"
+    value="0"
+    readonly>
+
+</div>
+
+<div class="group">
+
+<label>
+    Payment Mode
+</label>
+
+<select id="paymentMode">
+
+    <option>Cash</option>
+    <option>UPI</option>
+    <option>Bank Transfer</option>
+    <option>Cheque</option>
+    <option>Online</option>
+
+</select>
+
+</div>
+
+<div class="group">
+
+<label>
+    Payment Date
+</label>
+
+<input
+    type="date"
+    id="paymentDate">
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+<div class="form-actions">
+
+<button
+    type="submit"
+    class="btn save-btn"
+    id="saveBtn">
+
+    Save Admission
+
+</button>
+
+<button
+    type="button"
+    class="btn reset-btn"
+    id="resetBtn">
+
+    Reset
+
+</button>
+
+<button
+    type="button"
+    class="btn print-btn"
+    id="printCurrentBtn">
+
+    Print Admission
+
+</button>
+
+</div>
+
+</form>
+
+</section>
+
+<!-- RECORDS -->
+
+<section class="card">
+
+<div class="card-header">
+
+<h3>
+    Admission Records
+</h3>
+
+<span
+    class="badge"
+    id="recordCount">
+
+    0 Records
+
+</span>
+
+</div>
+
+<div class="toolbar">
+
+<input
+    type="search"
+    id="searchInput"
+    class="search"
+    placeholder="Search student, admission no, father name, mobile...">
+
+<select
+    id="classFilter"
+    class="filter">
+
+    <option value="">All Classes</option>
+    <option>Nursery</option>
+    <option>LKG</option>
+    <option>UKG</option>
+    <option>Class 1</option>
+    <option>Class 2</option>
+    <option>Class 3</option>
+    <option>Class 4</option>
+    <option>Class 5</option>
+    <option>Class 6</option>
+    <option>Class 7</option>
+    <option>Class 8</option>
+    <option>Class 9</option>
+    <option>Class 10</option>
+    <option>Class 11</option>
+    <option>Class 12</option>
+
+</select>
+
+<select
+    id="sessionFilter"
+    class="filter">
+
+    <option value="">All Sessions</option>
+    <option>2026-27</option>
+    <option>2027-28</option>
+
+</select>
+
+</div>
+
+<div class="table-wrap">
+
+<table>
+
+<thead>
+
+<tr>
+
+<th>Admission No.</th>
+<th>Student</th>
+<th>Father Name</th>
+<th>Class</th>
+<th>Session</th>
+<th>Mobile</th>
+<th>Total Fee</th>
+<th>Paid</th>
+<th>Due</th>
+<th>Fee Status</th>
+<th>Transport</th>
+<th>Route</th>
+<th>Stop</th>
+<th>Vehicle</th>
+<th>Transport Fee</th>
+<th>Admission Date</th>
+<th>Action</th>
+
+</tr>
+
+</thead>
+
+<tbody id="studentTableBody">
+
+<tr>
+
+<td colspan="17">
+
+<div class="loading">
+    Loading Firebase records...
+</div>
+
+</td>
+
+</tr>
+
+</tbody>
+
+</table>
+
+</div>
+
+</section>
+
+</main>
+
+<!-- DELETE MODAL -->
+
+<div
+    class="modal"
+    id="deleteModal">
+
+<div class="modal-box">
+
+<h3>
+    Delete Admission?
+</h3>
+
+<p>
+    This will permanently remove this student
+    admission record from Firebase.
+</p>
+
+<div class="modal-actions">
+
+<button
+    class="btn cancel-btn"
+    id="cancelDelete">
+
+    Cancel
+
+</button>
+
+<button
+    class="btn confirm-btn"
+    id="confirmDelete">
+
+    Delete
+
+</button>
+
+</div>
+
+</div>
+
+</div>
+
+<script>
+
+function goAdmin(){
+    window.location.href="./admin.html";
+}
+
+</script>
+
+<script type="module" src="./js/admission.js"></script>
+
+</body>
+</html>

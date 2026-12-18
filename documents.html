@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>School Documents | Admin</title>
+<style>
+:root{--navy:#14213d;--blue:#2563eb;--bg:#f3f6fb;--line:#e5eaf2;--muted:#64748b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:Arial,sans-serif;color:#172033}
+header{background:var(--navy);color:white;padding:18px 24px;display:flex;align-items:center;justify-content:space-between;gap:15px}
+header h1{font-size:21px;margin:0}header p{margin:5px 0 0;color:#cbd5e1;font-size:13px}
+button,.btn{border:0;border-radius:8px;padding:10px 14px;cursor:pointer;font-weight:600;text-decoration:none;display:inline-block}
+.logout{background:#fee2e2;color:#991b1b}.primary{background:var(--blue);color:white}
+main{max-width:1250px;margin:24px auto;padding:0 16px}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:18px}
+.stat,.panel{background:white;border:1px solid var(--line);border-radius:13px;padding:18px;box-shadow:0 3px 12px #17203308}
+.stat small{color:var(--muted)}.stat strong{display:block;font-size:28px;margin-top:7px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:15px}
+.tabs{display:flex;gap:8px}.tab{background:#e8eef8;color:#334155}.tab.active{background:var(--blue);color:white}
+input,select{padding:11px 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px;background:white}
+#search{flex:1;min-width:220px}
+.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:760px}
+th,td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--line);font-size:13px;vertical-align:middle}
+th{background:#f8fafc;color:#475569;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+td a{color:var(--blue);font-weight:600;text-decoration:none}td a:hover{text-decoration:underline}
+.pill{display:inline-block;padding:4px 8px;border-radius:20px;background:#eff6ff;color:#1d4ed8;font-size:11px}
+.empty{text-align:center;color:var(--muted);padding:35px}
+#status{font-size:13px;color:var(--muted);margin:8px 0 14px}
+#error{color:#b91c1c;background:#fef2f2;padding:12px;border-radius:8px;display:none;margin-bottom:12px}
+@media(max-width:600px){header{padding:15px;align-items:flex-start}header h1{font-size:18px}.stats{grid-template-columns:1fr}main{margin:15px auto}.toolbar>*{width:100%}.tabs button{width:auto}}
+</style>
+</head>
+<body>
+<header>
+ <div><h1>📁 Student & Teacher Documents</h1><p>All records and available document links from the school database</p></div>
+ <button class="logout" id="logoutButton">Logout</button>
+</header>
+<main>
+ <section class="stats">
+  <div class="stat"><small>Total Students</small><strong id="studentCount">—</strong></div>
+  <div class="stat"><small>Total Teachers</small><strong id="teacherCount">—</strong></div>
+ </section>
+ <section class="panel">
+  <div class="toolbar">
+   <div class="tabs">
+    <button class="tab active" id="studentsTab">Students</button>
+    <button class="tab" id="teachersTab">Teachers</button>
+   </div>
+   <input id="search" type="search" placeholder="Search by name, ID, class, phone...">
+   <button class="primary" id="refreshButton">↻ Refresh</button>
+  </div>
+  <div id="status">Connecting to database…</div>
+  <div id="error"></div>
+  <div class="table-wrap">
+   <table>
+    <thead><tr id="tableHead"></tr></thead>
+    <tbody id="tableBody"><tr><td class="empty">Loading records…</td></tr></tbody>
+   </table>
+  </div>
+ </section>
+</main>
+<script type="module" src="./js/documents.js"></script>
+</body>
+</html>

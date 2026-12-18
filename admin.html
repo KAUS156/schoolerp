@@ -1,0 +1,2453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport"
+      content="width=device-width, initial-scale=1.0">
+
+<title>HPS Admin Dashboard</title>
+
+<style>
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Inter,Arial,Helvetica,sans-serif;
+}
+
+:root{
+    --primary:#1d4ed8;
+    --primary-dark:#172554;
+    --sidebar:#0f172a;
+    --bg:#f1f5f9;
+    --card:#ffffff;
+    --text:#0f172a;
+    --muted:#64748b;
+    --border:#e2e8f0;
+    --green:#16a34a;
+    --red:#dc2626;
+    --orange:#ea580c;
+    --purple:#7c3aed;
+}
+
+body{
+    background:var(--bg);
+    color:var(--text);
+}
+
+button,
+a{
+    font-family:inherit;
+}
+
+
+/* =========================
+   SIDEBAR
+========================= */
+
+.sidebar{
+    position:fixed;
+    left:0;
+    top:0;
+    bottom:0;
+
+    width:255px;
+
+    background:
+        linear-gradient(
+            180deg,
+            #0f172a,
+            #172554
+        );
+
+    color:white;
+
+    overflow-y:auto;
+
+    z-index:1000;
+
+    transition:.3s;
+}
+
+.school-brand{
+    padding:22px 18px;
+
+    display:flex;
+    align-items:center;
+
+    gap:12px;
+
+    border-bottom:
+        1px solid
+        rgba(255,255,255,.1);
+}
+
+.school-logo{
+    width:48px;
+    height:48px;
+
+    border-radius:13px;
+
+    background:
+        linear-gradient(
+            135deg,
+            #3b82f6,
+            #1e40af
+        );
+
+    display:flex;
+    align-items:center;
+    justify-content:center;
+
+    font-weight:900;
+    font-size:17px;
+
+    box-shadow:
+        0 7px 20px
+        rgba(37,99,235,.3);
+}
+
+.school-brand h2{
+    font-size:15px;
+}
+
+.school-brand span{
+    display:block;
+
+    margin-top:3px;
+
+    font-size:11px;
+
+    color:#94a3b8;
+}
+
+
+.nav-title{
+    padding:
+        20px
+        18px
+        8px;
+
+    color:#64748b;
+
+    font-size:10px;
+
+    font-weight:800;
+
+    text-transform:uppercase;
+
+    letter-spacing:1px;
+}
+
+.nav-link{
+    margin:3px 10px;
+
+    padding:11px 12px;
+
+    display:flex;
+    align-items:center;
+
+    gap:12px;
+
+    color:#cbd5e1;
+
+    text-decoration:none;
+
+    border-radius:9px;
+
+    font-size:13px;
+
+    transition:.2s;
+}
+
+.nav-link:hover,
+.nav-link.active{
+    background:#1d4ed8;
+
+    color:white;
+}
+
+.nav-icon{
+    width:23px;
+
+    text-align:center;
+
+    font-size:17px;
+}
+
+
+/* =========================
+   MAIN
+========================= */
+
+.main{
+    margin-left:255px;
+
+    min-height:100vh;
+
+    transition:.3s;
+}
+
+
+/* =========================
+   TOPBAR
+========================= */
+
+.topbar{
+    height:70px;
+
+    background:white;
+
+    border-bottom:
+        1px solid
+        var(--border);
+
+    padding:
+        0 28px;
+
+    display:flex;
+
+    align-items:center;
+
+    justify-content:space-between;
+
+    position:sticky;
+
+    top:0;
+
+    z-index:100;
+}
+
+.menu-btn{
+    display:none;
+
+    border:0;
+
+    background:none;
+
+    font-size:25px;
+
+    cursor:pointer;
+}
+
+.page-title h1{
+    font-size:20px;
+}
+
+.page-title p{
+    color:var(--muted);
+
+    font-size:12px;
+
+    margin-top:3px;
+}
+
+.top-actions{
+    display:flex;
+
+    align-items:center;
+
+    gap:12px;
+}
+
+.icon-button{
+    width:38px;
+    height:38px;
+
+    border:1px solid var(--border);
+
+    border-radius:9px;
+
+    background:white;
+
+    cursor:pointer;
+
+    font-size:18px;
+}
+
+.profile{
+    display:flex;
+
+    align-items:center;
+
+    gap:9px;
+}
+
+.avatar{
+    width:38px;
+    height:38px;
+
+    border-radius:50%;
+
+    background:#dbeafe;
+
+    color:#1d4ed8;
+
+    display:flex;
+
+    align-items:center;
+    justify-content:center;
+
+    font-weight:800;
+}
+
+.profile-info{
+    display:none;
+}
+
+.logout{
+    border:0;
+
+    background:#fee2e2;
+
+    color:#b91c1c;
+
+    padding:9px 12px;
+
+    border-radius:8px;
+
+    cursor:pointer;
+
+    font-weight:700;
+}
+
+
+/* =========================
+   CONTENT
+========================= */
+
+.content{
+    padding:25px;
+}
+
+
+/* =========================
+   WELCOME
+========================= */
+
+.welcome{
+    background:
+        linear-gradient(
+            120deg,
+            #172554,
+            #1d4ed8
+        );
+
+    color:white;
+
+    border-radius:16px;
+
+    padding:25px;
+
+    margin-bottom:22px;
+
+    display:flex;
+
+    align-items:center;
+
+    justify-content:space-between;
+
+    gap:20px;
+
+    overflow:hidden;
+
+    position:relative;
+}
+
+.welcome:after{
+    content:"";
+
+    position:absolute;
+
+    width:220px;
+    height:220px;
+
+    border-radius:50%;
+
+    right:-70px;
+    top:-80px;
+
+    background:
+        rgba(255,255,255,.08);
+}
+
+.welcome h2{
+    font-size:23px;
+
+    margin-bottom:7px;
+}
+
+.welcome p{
+    color:#dbeafe;
+
+    font-size:13px;
+}
+
+.session-badge{
+    background:
+        rgba(255,255,255,.12);
+
+    border:
+        1px solid
+        rgba(255,255,255,.2);
+
+    padding:12px 17px;
+
+    border-radius:10px;
+
+    font-size:12px;
+
+    position:relative;
+
+    z-index:2;
+}
+
+
+/* =========================
+   STATS
+========================= */
+
+.stats-grid{
+    display:grid;
+
+    grid-template-columns:
+        repeat(
+            4,
+            minmax(0,1fr)
+        );
+
+    gap:16px;
+
+    margin-bottom:22px;
+}
+
+.stat-card{
+    background:white;
+
+    border:
+        1px solid
+        var(--border);
+
+    border-radius:14px;
+
+    padding:19px;
+
+    position:relative;
+
+    overflow:hidden;
+}
+
+.stat-top{
+    display:flex;
+
+    justify-content:space-between;
+
+    align-items:flex-start;
+}
+
+.stat-icon{
+    width:43px;
+    height:43px;
+
+    border-radius:11px;
+
+    display:flex;
+
+    align-items:center;
+
+    justify-content:center;
+
+    font-size:21px;
+
+    background:#eff6ff;
+}
+
+.stat-card:nth-child(2)
+.stat-icon{
+    background:#f5f3ff;
+}
+
+.stat-card:nth-child(3)
+.stat-icon{
+    background:#f0fdf4;
+}
+
+.stat-card:nth-child(4)
+.stat-icon{
+    background:#fff7ed;
+}
+
+.stat-card:nth-child(5)
+.stat-icon{
+    background:#fef2f2;
+}
+
+.stat-card:nth-child(6)
+.stat-icon{
+    background:#ecfeff;
+}
+
+.stat-card:nth-child(7)
+.stat-icon{
+    background:#fdf4ff;
+}
+
+.stat-card:nth-child(8)
+.stat-icon{
+    background:#f0fdfa;
+}
+
+.stat-title{
+    color:var(--muted);
+
+    font-size:12px;
+
+    margin-top:14px;
+}
+
+.stat-value{
+    font-size:25px;
+
+    font-weight:800;
+
+    margin-top:5px;
+}
+
+.stat-note{
+    font-size:11px;
+
+    color:#94a3b8;
+
+    margin-top:5px;
+}
+
+
+/* =========================
+   GRID
+========================= */
+
+.dashboard-grid{
+    display:grid;
+
+    grid-template-columns:
+        1.4fr 1fr;
+
+    gap:18px;
+
+    margin-bottom:20px;
+}
+
+.card{
+    background:white;
+
+    border:
+        1px solid
+        var(--border);
+
+    border-radius:14px;
+
+    overflow:hidden;
+}
+
+.card-header{
+    padding:
+        17px 19px;
+
+    border-bottom:
+        1px solid
+        var(--border);
+
+    display:flex;
+
+    align-items:center;
+
+    justify-content:space-between;
+}
+
+.card-header h3{
+    font-size:15px;
+}
+
+.card-header a{
+    color:var(--primary);
+
+    text-decoration:none;
+
+    font-size:12px;
+
+    font-weight:700;
+}
+
+.card-body{
+    padding:18px;
+}
+
+
+/* =========================
+   ATTENDANCE
+========================= */
+
+.attendance-overview{
+    display:grid;
+
+    grid-template-columns:
+        1fr 1fr 1fr;
+
+    gap:12px;
+}
+
+.att-box{
+    padding:16px;
+
+    border-radius:11px;
+
+    text-align:center;
+}
+
+.att-box strong{
+    display:block;
+
+    font-size:23px;
+}
+
+.att-box span{
+    display:block;
+
+    margin-top:4px;
+
+    font-size:11px;
+}
+
+.present{
+    background:#f0fdf4;
+
+    color:#15803d;
+}
+
+.absent{
+    background:#fef2f2;
+
+    color:#b91c1c;
+}
+
+.leave{
+    background:#fff7ed;
+
+    color:#c2410c;
+}
+
+.progress{
+    margin-top:18px;
+}
+
+.progress-label{
+    display:flex;
+
+    justify-content:space-between;
+
+    font-size:12px;
+
+    margin-bottom:7px;
+}
+
+.progress-bar{
+    height:9px;
+
+    background:#e2e8f0;
+
+    border-radius:20px;
+
+    overflow:hidden;
+}
+
+.progress-fill{
+    height:100%;
+
+    width:0%;
+
+    background:#16a34a;
+
+    border-radius:20px;
+
+    transition:.5s;
+}
+
+
+/* =========================
+   FEE SUMMARY
+========================= */
+
+.money-row{
+    display:flex;
+
+    justify-content:space-between;
+
+    padding:12px 0;
+
+    border-bottom:
+        1px solid
+        #f1f5f9;
+
+    font-size:13px;
+}
+
+.money-row:last-child{
+    border-bottom:0;
+}
+
+.money-row span{
+    color:var(--muted);
+}
+
+.money-row strong{
+    font-size:14px;
+}
+
+.money-row.due strong{
+    color:#dc2626;
+}
+
+
+/* =========================
+   TABLE
+========================= */
+
+.table-wrap{
+    overflow-x:auto;
+}
+
+table{
+    width:100%;
+
+    border-collapse:collapse;
+
+    min-width:600px;
+}
+
+th{
+    text-align:left;
+
+    padding:12px;
+
+    background:#f8fafc;
+
+    color:#64748b;
+
+    font-size:11px;
+
+    text-transform:uppercase;
+}
+
+td{
+    padding:12px;
+
+    border-top:
+        1px solid
+        #f1f5f9;
+
+    font-size:12px;
+}
+
+.student-name{
+    font-weight:700;
+}
+
+.badge{
+    display:inline-block;
+
+    padding:5px 8px;
+
+    border-radius:20px;
+
+    font-size:10px;
+
+    font-weight:700;
+}
+
+.badge-green{
+    background:#dcfce7;
+
+    color:#166534;
+}
+
+.badge-red{
+    background:#fee2e2;
+
+    color:#991b1b;
+}
+
+.badge-orange{
+    background:#ffedd5;
+
+    color:#9a3412;
+}
+
+
+/* =========================
+   QUICK ACTIONS
+========================= */
+
+.quick-grid{
+    display:grid;
+
+    grid-template-columns:
+        repeat(4,1fr);
+
+    gap:11px;
+}
+
+.quick{
+    padding:14px 10px;
+
+    border:
+        1px solid
+        var(--border);
+
+    border-radius:10px;
+
+    text-decoration:none;
+
+    color:var(--text);
+
+    text-align:center;
+
+    transition:.2s;
+}
+
+.quick:hover{
+    border-color:#2563eb;
+
+    background:#eff6ff;
+
+    transform:translateY(-2px);
+}
+
+.quick-icon{
+    font-size:23px;
+
+    margin-bottom:7px;
+}
+
+.quick span{
+    display:block;
+
+    font-size:11px;
+
+    font-weight:700;
+}
+
+
+/* =========================
+   MODULES
+========================= */
+
+.modules-grid{
+    display:grid;
+
+    grid-template-columns:
+        repeat(
+            4,
+            minmax(0,1fr)
+        );
+
+    gap:14px;
+}
+
+.module{
+    background:white;
+
+    border:
+        1px solid
+        var(--border);
+
+    border-radius:13px;
+
+    padding:17px;
+
+    text-decoration:none;
+
+    color:var(--text);
+
+    transition:.2s;
+}
+
+.module:hover{
+    transform:translateY(-3px);
+
+    border-color:#93c5fd;
+
+    box-shadow:
+        0 8px 20px
+        rgba(15,23,42,.07);
+}
+
+.module-icon{
+    font-size:26px;
+
+    margin-bottom:10px;
+}
+
+.module h3{
+    font-size:14px;
+
+    margin-bottom:5px;
+}
+
+.module p{
+    font-size:11px;
+
+    line-height:1.5;
+
+    color:var(--muted);
+}
+
+
+/* =========================
+   EMPTY
+========================= */
+
+.empty{
+    text-align:center;
+
+    padding:25px 10px;
+
+    color:#94a3b8;
+
+    font-size:12px;
+}
+
+
+/* =========================
+   LOADING
+========================= */
+
+#loading{
+    position:fixed;
+
+    inset:0;
+
+    z-index:5000;
+
+    background:#f8fafc;
+
+    display:flex;
+
+    align-items:center;
+
+    justify-content:center;
+
+    flex-direction:column;
+
+    gap:12px;
+}
+
+.spinner{
+    width:38px;
+    height:38px;
+
+    border:
+        4px solid
+        #dbeafe;
+
+    border-top-color:#2563eb;
+
+    border-radius:50%;
+
+    animation:
+        spin .8s linear infinite;
+}
+
+@keyframes spin{
+    to{
+        transform:rotate(360deg);
+    }
+}
+
+
+/* =========================
+   MOBILE
+========================= */
+
+@media(max-width:1100px){
+
+    .stats-grid{
+        grid-template-columns:
+            repeat(2,1fr);
+    }
+
+    .modules-grid{
+        grid-template-columns:
+            repeat(3,1fr);
+    }
+
+}
+
+@media(max-width:800px){
+
+    .sidebar{
+        transform:translateX(-100%);
+    }
+
+    .sidebar.open{
+        transform:translateX(0);
+    }
+
+    .main{
+        margin-left:0;
+    }
+
+    .menu-btn{
+        display:block;
+    }
+
+    .dashboard-grid{
+        grid-template-columns:1fr;
+    }
+
+    .modules-grid{
+        grid-template-columns:
+            repeat(2,1fr);
+    }
+
+    .topbar{
+        padding:0 15px;
+    }
+
+    .content{
+        padding:15px;
+    }
+
+}
+
+@media(max-width:550px){
+
+    .stats-grid{
+        grid-template-columns:1fr;
+    }
+
+    .welcome{
+        align-items:flex-start;
+
+        flex-direction:column;
+    }
+
+    .quick-grid{
+        grid-template-columns:
+            repeat(2,1fr);
+    }
+
+    .modules-grid{
+        grid-template-columns:1fr;
+    }
+
+    .logout{
+        padding:8px;
+        font-size:11px;
+    }
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+
+<!-- =========================
+     LOADING
+========================= -->
+
+<div id="loading">
+
+    <div class="spinner"></div>
+
+    <strong>
+        Admin authentication check...
+    </strong>
+
+    <span style="font-size:12px;color:#64748b;">
+        Please wait
+    </span>
+
+</div>
+
+
+<!-- =========================
+     SIDEBAR
+========================= -->
+
+<aside class="sidebar" id="sidebar">
+
+    <div class="school-brand">
+
+        <div class="school-logo">
+            HPS
+        </div>
+
+        <div>
+            <h2>
+                Himalayan Public School
+            </h2>
+
+            <span>
+                School ERP • 2026-27
+            </span>
+        </div>
+
+    </div>
+
+
+    <div class="nav-title">
+        Main
+    </div>
+
+
+    <a href="admin.html"
+       class="nav-link active">
+
+        <span class="nav-icon">📊</span>
+        Dashboard
+
+    </a>
+
+
+    <a href="students.html"
+       class="nav-link">
+
+        <span class="nav-icon">🎓</span>
+        Students
+
+    </a>
+
+
+    <a href="admissions.html"
+       class="nav-link">
+
+        <span class="nav-icon">📄</span>
+        Admissions
+
+    </a>
+
+
+    <a href="academics.html"
+       class="nav-link">
+
+        <span class="nav-icon">📚</span>
+        Academics
+
+    </a>
+
+
+    <a href="attendance.html"
+       class="nav-link">
+
+        <span class="nav-icon">✅</span>
+        Attendance
+
+    </a>
+
+
+    <a href="timetable.html"
+       class="nav-link">
+
+        <span class="nav-icon">🗓️</span>
+        Timetable
+
+    </a>
+
+
+    <a href="examination.html"
+       class="nav-link">
+
+        <span class="nav-icon">📝</span>
+        Examination
+
+    </a>
+
+
+    <a href="fees.html"
+       class="nav-link">
+
+        <span class="nav-icon">💰</span>
+        Fees
+
+    </a>
+
+
+    <div class="nav-title">
+        Management
+    </div>
+
+
+    <a href="staff.html"
+       class="nav-link">
+
+        <span class="nav-icon">👨‍🏫</span>
+        Staff & HR
+
+    </a>
+
+
+    <a href="transport.html"
+       class="nav-link">
+
+        <span class="nav-icon">🚌</span>
+        Transport
+
+    </a>
+
+
+    <a href="communication.html"
+       class="nav-link">
+
+        <span class="nav-icon">📢</span>
+        Communication
+
+    </a>
+
+
+    <a href="documents.html"
+       class="nav-link">
+
+        <span class="nav-icon">📁</span>
+        Documents
+
+    </a>
+
+
+    <a href="events.html"
+       class="nav-link">
+
+        <span class="nav-icon">🎉</span>
+        Events & Activities
+
+    </a>
+
+
+    <div class="nav-title">
+        Reports & System
+    </div>
+
+
+    <a href="reports.html"
+       class="nav-link">
+
+        <span class="nav-icon">📈</span>
+        Reports
+
+    </a>
+
+
+    <a href="website.html"
+       class="nav-link">
+
+        <span class="nav-icon">🌐</span>
+        Website CMS
+
+    </a>
+
+
+    <a href="settings.html"
+       class="nav-link">
+
+        <span class="nav-icon">⚙️</span>
+        Settings
+
+    </a>
+
+
+    <a href="security.html"
+       class="nav-link">
+
+        <span class="nav-icon">🔐</span>
+        Security
+
+    </a>
+
+</aside>
+
+
+
+<!-- =========================
+     MAIN
+========================= -->
+
+<div class="main">
+
+
+    <!-- TOPBAR -->
+
+    <header class="topbar">
+
+        <div style="display:flex;align-items:center;gap:12px;">
+
+            <button
+                class="menu-btn"
+                id="menuButton"
+                type="button"
+            >
+                ☰
+            </button>
+
+            <div class="page-title">
+
+                <h1>
+                    Admin Dashboard
+                </h1>
+
+                <p id="todayText">
+                    School Management Overview
+                </p>
+
+            </div>
+
+        </div>
+
+
+        <div class="top-actions">
+
+            <button
+                class="icon-button"
+                title="Notifications"
+                onclick="location.href='communication.html'"
+            >
+                🔔
+            </button>
+
+
+            <div class="profile">
+
+                <div class="avatar">
+                    A
+                </div>
+
+                <div class="profile-info">
+
+                    <strong>
+                        Administrator
+                    </strong>
+
+                </div>
+
+            </div>
+
+
+            <button
+                class="logout"
+                id="logoutButton"
+                type="button"
+            >
+                Logout
+            </button>
+
+        </div>
+
+    </header>
+
+
+
+    <main class="content">
+
+
+        <!-- =========================
+             WELCOME
+        ========================= -->
+
+        <section class="welcome">
+
+            <div>
+
+                <h2>
+                    Welcome, Administrator 👋
+                </h2>
+
+                <p>
+                    Manage your school's students,
+                    academics, attendance, fees and
+                    examinations from one place.
+                </p>
+
+            </div>
+
+
+            <div class="session-badge">
+
+                Academic Session:
+                <strong>2026-27</strong>
+
+            </div>
+
+        </section>
+
+
+
+        <!-- =========================
+             STATISTICS
+        ========================= -->
+
+        <section class="stats-grid">
+
+
+            <div class="stat-card">
+
+                <div class="stat-top">
+
+                    <div class="stat-icon">
+                        🎓
+                    </div>
+
+                </div>
+
+                <div class="stat-title">
+                    Total Students
+                </div>
+
+                <div
+                    class="stat-value"
+                    id="totalStudents"
+                >
+                    0
+                </div>
+
+                <div class="stat-note">
+                    Active student records
+                </div>
+
+            </div>
+
+
+
+            <div class="stat-card">
+
+                <div class="stat-top">
+
+                    <div class="stat-icon">
+                        👨‍🏫
+                    </div>
+
+                </div>
+
+                <div class="stat-title">
+                    Total Teachers
+                </div>
+
+                <div
+                    class="stat-value"
+                    id="totalTeachers"
+                >
+                    0
+                </div>
+
+                <div class="stat-note">
+                    Staff records
+                </div>
+
+            </div>
+
+
+
+            <div class="stat-card">
+
+                <div class="stat-top">
+
+                    <div class="stat-icon">
+                        ✅
+                    </div>
+
+                </div>
+
+                <div class="stat-title">
+                    Present Today
+                </div>
+
+                <div
+                    class="stat-value"
+                    id="presentToday"
+                >
+                    0
+                </div>
+
+                <div class="stat-note">
+                    Today's attendance
+                </div>
+
+            </div>
+
+
+
+            <div class="stat-card">
+
+                <div class="stat-top">
+
+                    <div class="stat-icon">
+                        ❌
+                    </div>
+
+                </div>
+
+                <div class="stat-title">
+                    Absent Today
+                </div>
+
+                <div
+                    class="stat-value"
+                    id="absentToday"
+                >
+                    0
+                </div>
+
+                <div class="stat-note">
+                    Today's attendance
+                </div>
+
+            </div>
+
+
+
+            <div class="stat-card">
+
+                <div class="stat-top">
+
+                    <div class="stat-icon">
+                        ⚠️
+                    </div>
+
+                </div>
+
+                <div class="stat-title">
+                    Fee Due
+                </div>
+
+                <div
+                    class="stat-value"
+                    id="totalDue"
+                >
+                    ₹0
+                </div>
+
+                <div class="stat-note">
+                    Outstanding amount
+                </div>
+
+            </div>
+
+
+
+            <div class="stat-card">
+
+                <div class="stat-top">
+
+                    <div class="stat-icon">
+                        💵
+                    </div>
+
+                </div>
+
+                <div class="stat-title">
+                    Fee Collection
+                </div>
+
+                <div
+                    class="stat-value"
+                    id="totalCollection"
+                >
+                    ₹0
+                </div>
+
+                <div class="stat-note">
+                    Recorded payments
+                </div>
+
+            </div>
+
+
+
+            <div class="stat-card">
+
+                <div class="stat-top">
+
+                    <div class="stat-icon">
+                        🆕
+                    </div>
+
+                </div>
+
+                <div class="stat-title">
+                    New Admissions
+                </div>
+
+                <div
+                    class="stat-value"
+                    id="newAdmissions"
+                >
+                    0
+                </div>
+
+                <div class="stat-note">
+                    Admission records
+                </div>
+
+            </div>
+
+
+
+            <div class="stat-card">
+
+                <div class="stat-top">
+
+                    <div class="stat-icon">
+                        📅
+                    </div>
+
+                </div>
+
+                <div class="stat-title">
+                    Attendance %
+                </div>
+
+                <div
+                    class="stat-value"
+                    id="attendancePercent"
+                >
+                    0%
+                </div>
+
+                <div class="stat-note">
+                    Today's recorded attendance
+                </div>
+
+            </div>
+
+        </section>
+
+
+
+        <!-- =========================
+             ATTENDANCE + FEES
+        ========================= -->
+
+        <section class="dashboard-grid">
+
+
+            <!-- Attendance -->
+
+            <div class="card">
+
+                <div class="card-header">
+
+                    <h3>
+                        Today's Attendance
+                    </h3>
+
+                    <a href="attendance.html">
+                        View Attendance →
+                    </a>
+
+                </div>
+
+                <div class="card-body">
+
+                    <div class="attendance-overview">
+
+
+                        <div class="att-box present">
+
+                            <strong
+                                id="attPresent"
+                            >
+                                0
+                            </strong>
+
+                            <span>
+                                Present
+                            </span>
+
+                        </div>
+
+
+                        <div class="att-box absent">
+
+                            <strong
+                                id="attAbsent"
+                            >
+                                0
+                            </strong>
+
+                            <span>
+                                Absent
+                            </span>
+
+                        </div>
+
+
+                        <div class="att-box leave">
+
+                            <strong
+                                id="attLeave"
+                            >
+                                0
+                            </strong>
+
+                            <span>
+                                Leave
+                            </span>
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="progress">
+
+                        <div class="progress-label">
+
+                            <span>
+                                Attendance Rate
+                            </span>
+
+                            <strong
+                                id="attendanceRateText"
+                            >
+                                0%
+                            </strong>
+
+                        </div>
+
+                        <div class="progress-bar">
+
+                            <div
+                                class="progress-fill"
+                                id="attendanceProgress"
+                            ></div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+
+            <!-- Fees -->
+
+            <div class="card">
+
+                <div class="card-header">
+
+                    <h3>
+                        Fee Overview
+                    </h3>
+
+                    <a href="fees.html">
+                        Manage Fees →
+                    </a>
+
+                </div>
+
+                <div class="card-body">
+
+                    <div class="money-row">
+
+                        <span>
+                            Total Demand
+                        </span>
+
+                        <strong
+                            id="feeDemand"
+                        >
+                            ₹0
+                        </strong>
+
+                    </div>
+
+
+                    <div class="money-row">
+
+                        <span>
+                            Collection
+                        </span>
+
+                        <strong
+                            id="feeCollection"
+                        >
+                            ₹0
+                        </strong>
+
+                    </div>
+
+
+                    <div class="money-row due">
+
+                        <span>
+                            Outstanding Due
+                        </span>
+
+                        <strong
+                            id="feeDue"
+                        >
+                            ₹0
+                        </strong>
+
+                    </div>
+
+
+                    <div class="money-row">
+
+                        <span>
+                            Today's Collection
+                        </span>
+
+                        <strong
+                            id="todayCollection"
+                        >
+                            ₹0
+                        </strong>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+
+        <!-- =========================
+             RECENT STUDENTS + FEES
+        ========================= -->
+
+        <section class="dashboard-grid">
+
+
+            <!-- Students -->
+
+            <div class="card">
+
+                <div class="card-header">
+
+                    <h3>
+                        Recent Students
+                    </h3>
+
+                    <a href="students.html">
+                        View All →
+                    </a>
+
+                </div>
+
+                <div class="table-wrap">
+
+                    <table>
+
+                        <thead>
+
+                            <tr>
+
+                                <th>
+                                    Student
+                                </th>
+
+                                <th>
+                                    Class
+                                </th>
+
+                                <th>
+                                    Roll No
+                                </th>
+
+                            </tr>
+
+                        </thead>
+
+                        <tbody
+                            id="recentStudents"
+                        >
+
+                            <tr>
+
+                                <td
+                                    colspan="3"
+                                    class="empty"
+                                >
+                                    Loading students...
+                                </td>
+
+                            </tr>
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+
+
+            <!-- Fee Collection -->
+
+            <div class="card">
+
+                <div class="card-header">
+
+                    <h3>
+                        Recent Fee Collection
+                    </h3>
+
+                    <a href="fees.html">
+                        View All →
+                    </a>
+
+                </div>
+
+                <div class="table-wrap">
+
+                    <table>
+
+                        <thead>
+
+                            <tr>
+
+                                <th>
+                                    Student
+                                </th>
+
+                                <th>
+                                    Mode
+                                </th>
+
+                                <th>
+                                    Amount
+                                </th>
+
+                            </tr>
+
+                        </thead>
+
+                        <tbody
+                            id="recentPayments"
+                        >
+
+                            <tr>
+
+                                <td
+                                    colspan="3"
+                                    class="empty"
+                                >
+                                    Loading payments...
+                                </td>
+
+                            </tr>
+
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+
+        <!-- =========================
+             QUICK ACTIONS
+        ========================= -->
+
+        <div class="card"
+             style="margin-bottom:20px;">
+
+            <div class="card-header">
+
+                <h3>
+                    Quick Actions
+                </h3>
+
+            </div>
+
+            <div class="card-body">
+
+                <div class="quick-grid">
+
+
+                    <a class="quick"
+                       href="admissions.html">
+
+                        <div class="quick-icon">
+                            ➕
+                        </div>
+
+                        <span>
+                            New Admission
+                        </span>
+
+                    </a>
+
+
+                    <a class="quick"
+                       href="students.html">
+
+                        <div class="quick-icon">
+                            🎓
+                        </div>
+
+                        <span>
+                            Students
+                        </span>
+
+                    </a>
+
+
+                    <a class="quick"
+                       href="attendance.html">
+
+                        <div class="quick-icon">
+                            ✅
+                        </div>
+
+                        <span>
+                            Mark Attendance
+                        </span>
+
+                    </a>
+
+
+                    <a class="quick"
+                       href="fees.html">
+
+                        <div class="quick-icon">
+                            💰
+                        </div>
+
+                        <span>
+                            Collect Fee
+                        </span>
+
+                    </a>
+
+
+                    <a class="quick"
+                       href="examination.html">
+
+                        <div class="quick-icon">
+                            📝
+                        </div>
+
+                        <span>
+                            Examination
+                        </span>
+
+                    </a>
+
+
+                    <a class="quick"
+                       href="academics.html">
+
+                        <div class="quick-icon">
+                            📚
+                        </div>
+
+                        <span>
+                            Academics
+                        </span>
+
+                    </a>
+
+
+                    <a class="quick"
+                       href="staff.html">
+
+                        <div class="quick-icon">
+                            👨‍🏫
+                        </div>
+
+                        <span>
+                            Staff
+                        </span>
+
+                    </a>
+
+
+                    <a class="quick"
+                       href="reports.html">
+
+                        <div class="quick-icon">
+                            📊
+                        </div>
+
+                        <span>
+                            Reports
+                        </span>
+
+                    </a>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+
+        <!-- =========================
+             ALL MODULES
+        ========================= -->
+
+        <div class="card">
+
+            <div class="card-header">
+
+                <h3>
+                    School Management Modules
+                </h3>
+
+            </div>
+
+            <div class="card-body">
+
+                <div class="modules-grid">
+
+
+                    <a class="module"
+                       href="students.html">
+
+                        <div class="module-icon">
+                            🎓
+                        </div>
+
+                        <h3>
+                            Students
+                        </h3>
+
+                        <p>
+                            Student profiles,
+                            classes and records.
+                        </p>
+
+                    </a>
+
+
+                    <a class="module"
+                       href="admissions.html">
+
+                        <div class="module-icon">
+                            📄
+                        </div>
+
+                        <h3>
+                            Admissions
+                        </h3>
+
+                        <p>
+                            New admission and
+                            application records.
+                        </p>
+
+                    </a>
+
+
+                    <a class="module"
+                       href="academics.html">
+
+                        <div class="module-icon">
+                            📚
+                        </div>
+
+                        <h3>
+                            Academics
+                        </h3>
+
+                        <p>
+                            Classes, subjects and
+                            academic management.
+                        </p>
+
+                    </a>
+
+
+                    <a class="module"
+                       href="attendance.html">
+
+                        <div class="module-icon">
+                            ✅
+                        </div>
+
+                        <h3>
+                            Attendance
+                        </h3>
+
+                        <p>
+                            Daily student attendance
+                            and reports.
+                        </p>
+
+                    </a>
+
+
+                    <a class="module"
+                       href="timetable.html">
+
+                        <div class="module-icon">
+                            🗓️
+                        </div>
+
+                        <h3>
+                            Timetable
+                        </h3>
+
+                        <p>
+                            Class and teacher
+                            timetable.
+                        </p>
+
+                    </a>
+
+
+                    <a class="module"
+                       href="examination.html">
+
+                        <div class="module-icon">
+                            📝
+                        </div>
+
+                        <h3>
+                            Examination
+                        </h3>
+
+                        <p>
+                            Exams, marks, results
+                            and admit cards.
+                        </p>
+
+                    </a>
+
+
+                    <a class="module"
+                       href="fees.html">
+
+                        <div class="module-icon">
+                            💰
+                        </div>
+
+                        <h3>
+                            Fees
+                        </h3>
+
+                        <p>
+                            Demand, collection,
+                            discounts and dues.
+                        </p>
+
+                    </a>
+
+
+                    <a class="module"
+                       href="staff.html">
+
+                        <div class="module-icon">
+                            👨‍🏫
+                        </div>
+
+                        <h3>
+                            Staff & HR
+                        </h3>
+
+                        <p>
+                            Teachers, staff,
+                            attendance and HR.
+                        </p>
+
+                    </a>
+
+
+                    <a class="module"
+                       href="transport.html">
+
+                        <div class="module-icon">
+                            🚌
+                        </div>
+
+                        <h3>
+                            Transport
+                        </h3>
+
+                        <p>
+                            Routes, vehicles,
+                            drivers and students.
+                        </p>
+
+                    </a>
+
+
+                    <a class="module"
+                       href="communication.html">
+
+                        <div class="module-icon">
+                            📢
+                        </div>
+
+                        <h3>
+                            Communication
+                        </h3>
+
+                        <p>
+                            Notices, messages and
+                            announcements.
+                        </p>
+
+                    </a>
+
+
+                    <a class="module"
+                       href="documents.html">
+
+                        <div class="module-icon">
+                            📁
+                        </div>
+
+                        <h3>
+                            Documents
+                        </h3>
+
+                        <p>
+                            Certificates and
+                            school documents.
+                        </p>
+
+                    </a>
+
+
+                    <a class="module"
+                       href="events.html">
+
+                        <div class="module-icon">
+                            🎉
+                        </div>
+
+                        <h3>
+                            Events & Activities
+                        </h3>
+
+                        <p>
+                            School events,
+                            functions and activities.
+                        </p>
+
+                    </a>
+
+
+                    <a class="module"
+                       href="reports.html">
+
+                        <div class="module-icon">
+                            📈
+                        </div>
+
+                        <h3>
+                            Reports
+                        </h3>
+
+                        <p>
+                            School-wide reports
+                            and analytics.
+                        </p>
+
+                    </a>
+
+
+                    <a class="module"
+                       href="website.html">
+
+                        <div class="module-icon">
+                            🌐
+                        </div>
+
+                        <h3>
+                            Website CMS
+                        </h3>
+
+                        <p>
+                            Manage school website
+                            content.
+                        </p>
+
+                    </a>
+
+
+                    <a class="module"
+                       href="settings.html">
+
+                        <div class="module-icon">
+                            ⚙️
+                        </div>
+
+                        <h3>
+                            Settings
+                        </h3>
+
+                        <p>
+                            School configuration
+                            and preferences.
+                        </p>
+
+                    </a>
+
+
+                    <a class="module"
+                       href="security.html">
+
+                        <div class="module-icon">
+                            🔐
+                        </div>
+
+                        <h3>
+                            Security
+                        </h3>
+
+                        <p>
+                            Users, roles and
+                            security settings.
+                        </p>
+
+                    </a>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+
+        <div style="
+            text-align:center;
+            padding:25px 0 5px;
+            color:#94a3b8;
+            font-size:11px;
+        ">
+
+            Himalayan Public School © 2026
+            • School Management ERP
+
+        </div>
+
+
+    </main>
+
+</div>
+
+
+
+<script type="module"
+        src="./js/admin.js"></script>
+
+</body>
+</html>

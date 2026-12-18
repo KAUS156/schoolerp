@@ -1,0 +1,1185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>HPS Complete Examination ERP</title>
+
+<style>
+*{
+  margin:0;
+  padding:0;
+  box-sizing:border-box;
+}
+
+body{
+  font-family:Arial,Helvetica,sans-serif;
+  background:#f1f5f9;
+  color:#172033;
+}
+
+header{
+  background:#111827;
+  color:white;
+  padding:18px 25px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:15px;
+  flex-wrap:wrap;
+}
+
+header h1{
+  font-size:24px;
+}
+
+header p{
+  color:#cbd5e1;
+  font-size:13px;
+  margin-top:5px;
+}
+
+button{
+  border:none;
+  padding:10px 15px;
+  border-radius:7px;
+  cursor:pointer;
+  font-weight:bold;
+}
+
+button:hover{
+  opacity:.9;
+}
+
+.primary{
+  background:#2563eb;
+  color:white;
+}
+
+.success{
+  background:#16a34a;
+  color:white;
+}
+
+.warning{
+  background:#f59e0b;
+  color:#111827;
+}
+
+.danger{
+  background:#dc2626;
+  color:white;
+}
+
+.gray{
+  background:#e5e7eb;
+  color:#111827;
+}
+
+.dark{
+  background:#374151;
+  color:white;
+}
+
+.container{
+  max-width:1600px;
+  margin:auto;
+  padding:22px;
+}
+
+.message{
+  display:none;
+  padding:13px;
+  border-radius:8px;
+  margin-bottom:18px;
+}
+
+.message.show{
+  display:block;
+}
+
+.message.success-message{
+  background:#dcfce7;
+  color:#166534;
+}
+
+.message.error-message{
+  background:#fee2e2;
+  color:#991b1b;
+}
+
+.stats{
+  display:grid;
+  grid-template-columns:repeat(6,1fr);
+  gap:15px;
+  margin-bottom:20px;
+}
+
+.stat{
+  background:white;
+  padding:18px;
+  border-radius:12px;
+  box-shadow:0 4px 15px rgba(0,0,0,.06);
+}
+
+.stat small{
+  color:#64748b;
+}
+
+.stat strong{
+  display:block;
+  font-size:28px;
+  margin-top:8px;
+}
+
+.tabs{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  margin-bottom:20px;
+}
+
+.tab{
+  background:#e2e8f0;
+  color:#111827;
+}
+
+.tab.active{
+  background:#2563eb;
+  color:white;
+}
+
+.panel{
+  display:none;
+}
+
+.panel.active{
+  display:block;
+}
+
+.card{
+  background:white;
+  padding:22px;
+  border-radius:14px;
+  margin-bottom:20px;
+  box-shadow:0 4px 15px rgba(0,0,0,.06);
+}
+
+.card h2{
+  font-size:20px;
+  margin-bottom:18px;
+}
+
+.form-grid{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:15px;
+}
+
+.form-group label{
+  display:block;
+  font-size:13px;
+  font-weight:bold;
+  margin-bottom:7px;
+}
+
+input,
+select,
+textarea{
+  width:100%;
+  padding:11px;
+  border:1px solid #cbd5e1;
+  border-radius:7px;
+  outline:none;
+  background:white;
+}
+
+input:focus,
+select:focus,
+textarea:focus{
+  border-color:#2563eb;
+}
+
+textarea{
+  min-height:90px;
+  resize:vertical;
+}
+
+.full{
+  grid-column:1/-1;
+}
+
+.buttons{
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px;
+  margin-top:18px;
+}
+
+.table-wrap{
+  overflow-x:auto;
+}
+
+table{
+  width:100%;
+  border-collapse:collapse;
+  min-width:1200px;
+}
+
+th{
+  background:#e2e8f0;
+  padding:12px;
+  text-align:left;
+  font-size:13px;
+}
+
+td{
+  padding:11px;
+  border-top:1px solid #e5e7eb;
+  font-size:13px;
+}
+
+.empty{
+  text-align:center;
+  padding:35px;
+  color:#64748b;
+}
+
+.badge{
+  display:inline-block;
+  padding:5px 9px;
+  border-radius:20px;
+  font-size:11px;
+  font-weight:bold;
+}
+
+.upcoming{
+  background:#dbeafe;
+  color:#1d4ed8;
+}
+
+.completed{
+  background:#dcfce7;
+  color:#166534;
+}
+
+.cancelled{
+  background:#fee2e2;
+  color:#991b1b;
+}
+
+.pass{
+  background:#dcfce7;
+  color:#166534;
+}
+
+.fail{
+  background:#fee2e2;
+  color:#991b1b;
+}
+
+.filter-grid{
+  display:grid;
+  grid-template-columns:2fr 1fr 1fr 1fr 1fr;
+  gap:12px;
+  margin-bottom:18px;
+}
+
+.output-box{
+  border:1px solid #cbd5e1;
+  padding:20px;
+  border-radius:10px;
+  background:white;
+}
+
+.center{
+  text-align:center;
+}
+
+.result-header{
+  text-align:center;
+  border-bottom:2px solid #111827;
+  padding-bottom:15px;
+  margin-bottom:20px;
+}
+
+.result-summary{
+  display:grid;
+  grid-template-columns:repeat(5,1fr);
+  gap:12px;
+  margin-top:20px;
+}
+
+.summary-box{
+  background:#f8fafc;
+  padding:15px;
+  border-radius:8px;
+}
+
+.summary-box strong{
+  display:block;
+  margin-top:7px;
+  font-size:20px;
+}
+
+@media(max-width:1250px){
+  .stats{
+    grid-template-columns:repeat(3,1fr);
+  }
+
+  .form-grid{
+    grid-template-columns:repeat(2,1fr);
+  }
+
+  .filter-grid{
+    grid-template-columns:repeat(2,1fr);
+  }
+
+  .result-summary{
+    grid-template-columns:repeat(3,1fr);
+  }
+}
+
+@media(max-width:600px){
+  .stats,
+  .form-grid,
+  .filter-grid,
+  .result-summary{
+    grid-template-columns:1fr;
+  }
+
+  .container{
+    padding:12px;
+  }
+
+  header{
+    padding:15px;
+  }
+}
+
+@media print{
+  header,
+  .tabs,
+  .no-print,
+  .buttons{
+    display:none!important;
+  }
+
+  body{
+    background:white;
+  }
+
+  .card{
+    box-shadow:none;
+    border:1px solid #ddd;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div>
+    <h1>🏫 Himalayan Public School</h1>
+    <p>Complete Examination ERP — Date Sheet, Room Plan, Admit Card, Marks and Result</p>
+  </div>
+
+  <button class="gray" onclick="location.href='admin.html'">
+    ← Admin Dashboard
+  </button>
+</header>
+
+<main class="container">
+
+<div id="message" class="message"></div>
+
+<!-- DASHBOARD STATISTICS -->
+
+<div class="stats">
+  <div class="stat">
+    <small>Total Students</small>
+    <strong id="totalStudents">0</strong>
+  </div>
+
+  <div class="stat">
+    <small>Total Exams</small>
+    <strong id="totalExams">0</strong>
+  </div>
+
+  <div class="stat">
+    <small>Total Subjects</small>
+    <strong id="totalSubjects">0</strong>
+  </div>
+
+  <div class="stat">
+    <small>Total Schedule</small>
+    <strong id="totalSchedules">0</strong>
+  </div>
+
+  <div class="stat">
+    <small>Total Rooms</small>
+    <strong id="totalRooms">0</strong>
+  </div>
+
+  <div class="stat">
+    <small>Total Marks</small>
+    <strong id="totalMarks">0</strong>
+  </div>
+</div>
+
+<!-- TABS -->
+
+<div class="tabs">
+  <button class="tab active" data-panel="overviewPanel">
+    📊 Overview
+  </button>
+
+  <button class="tab" data-panel="examPanel">
+    📝 Exam Master
+  </button>
+
+  <button class="tab" data-panel="schedulePanel">
+    📅 Exam Date Sheet
+  </button>
+
+  <button class="tab" data-panel="studentPanel">
+    👨‍🎓 Student Data
+  </button>
+
+  <button class="tab" data-panel="roomPanel">
+    🏫 Rooms
+  </button>
+
+  <button class="tab" data-panel="planPanel">
+    🪑 Room Plan
+  </button>
+
+  <button class="tab" data-panel="admitPanel">
+    🎫 Admit Card
+  </button>
+
+  <button class="tab" data-panel="marksPanel">
+    📊 Marks Entry
+  </button>
+
+  <button class="tab" data-panel="resultPanel">
+    🏆 Result
+  </button>
+</div>
+
+<!-- OVERVIEW -->
+
+<section id="overviewPanel" class="panel active">
+
+  <div class="card">
+    <h2>📊 Examination Overview</h2>
+
+    <p>
+      इस dashboard पर school के सभी examination records दिखाई देंगे।
+      Exam date, subject, time, class, room, invigilator, admit card,
+      marks और result इसी page से manage किए जा सकते हैं।
+    </p>
+
+    <div class="buttons">
+      <button class="primary" onclick="loadAllData()">
+        🔄 Refresh Firebase Data
+      </button>
+
+      <button class="success" onclick="window.print()">
+        🖨️ Print Overview
+      </button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>📅 Upcoming Exam Schedule</h2>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Exam</th>
+            <th>Class</th>
+            <th>Section</th>
+            <th>Subject</th>
+            <th>Date</th>
+            <th>Time</th>
+            <th>Room</th>
+            <th>Invigilator</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+
+        <tbody id="overviewScheduleBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</section>
+
+<!-- EXAM MASTER -->
+
+<section id="examPanel" class="panel">
+
+  <div class="card">
+    <h2>📝 Exam Master</h2>
+
+    <form id="examForm">
+
+      <div class="form-grid">
+
+        <div class="form-group">
+          <label>Exam Name *</label>
+          <input id="examName" required placeholder="Annual Examination">
+        </div>
+
+        <div class="form-group">
+          <label>Session *</label>
+          <select id="examSession" required>
+            <option value="2026-27">2026-27</option>
+            <option value="2027-28">2027-28</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Start Date *</label>
+          <input type="date" id="examStartDate" required>
+        </div>
+
+        <div class="form-group">
+          <label>End Date *</label>
+          <input type="date" id="examEndDate" required>
+        </div>
+
+        <div class="form-group">
+          <label>Maximum Marks</label>
+          <input type="number" id="examMaximumMarks" value="100" min="1">
+        </div>
+
+        <div class="form-group">
+          <label>Passing Marks</label>
+          <input type="number" id="examPassingMarks" value="33" min="0">
+        </div>
+
+        <div class="form-group full">
+          <label>Instructions</label>
+          <textarea id="examInstructions"></textarea>
+        </div>
+
+      </div>
+
+      <div class="buttons">
+        <button class="primary" type="submit">
+          💾 Save Exam
+        </button>
+
+        <button class="gray" type="reset">
+          Reset
+        </button>
+      </div>
+
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>Exam List</h2>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Exam Name</th>
+            <th>Session</th>
+            <th>Start Date</th>
+            <th>End Date</th>
+            <th>Maximum Marks</th>
+            <th>Passing Marks</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+
+        <tbody id="examTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</section>
+
+<!-- EXAM SCHEDULE -->
+
+<section id="schedulePanel" class="panel">
+
+  <div class="card">
+    <h2>📅 Add Subject-wise Exam Schedule</h2>
+
+    <form id="scheduleForm">
+
+      <div class="form-grid">
+
+        <div class="form-group">
+          <label>Exam Name *</label>
+          <select id="scheduleExam" required>
+            <option value="">Select Exam</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Class *</label>
+          <select id="scheduleClass" required>
+            <option value="">Select Class</option>
+            <option>Nursery</option>
+            <option>LKG</option>
+            <option>UKG</option>
+            <option>Class 1</option>
+            <option>Class 2</option>
+            <option>Class 3</option>
+            <option>Class 4</option>
+            <option>Class 5</option>
+            <option>Class 6</option>
+            <option>Class 7</option>
+            <option>Class 8</option>
+            <option>Class 9</option>
+            <option>Class 10</option>
+            <option>Class 11</option>
+            <option>Class 12</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Section *</label>
+          <select id="scheduleSection" required>
+            <option value="">Select Section</option>
+            <option>A</option>
+            <option>B</option>
+            <option>C</option>
+            <option>D</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Subject *</label>
+          <input id="scheduleSubject" required placeholder="Mathematics">
+        </div>
+
+        <div class="form-group">
+          <label>Exam Date *</label>
+          <input type="date" id="scheduleDate" required>
+        </div>
+
+        <div class="form-group">
+          <label>Start Time *</label>
+          <input type="time" id="scheduleStartTime" required>
+        </div>
+
+        <div class="form-group">
+          <label>End Time *</label>
+          <input type="time" id="scheduleEndTime" required>
+        </div>
+
+        <div class="form-group">
+          <label>Exam Type</label>
+          <select id="scheduleType">
+            <option>Theory</option>
+            <option>Practical</option>
+            <option>Oral</option>
+            <option>Project</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Maximum Marks</label>
+          <input type="number" id="scheduleMaximumMarks" value="100" min="1">
+        </div>
+
+        <div class="form-group">
+          <label>Room Number</label>
+          <input id="scheduleRoom" placeholder="Room 101">
+        </div>
+
+        <div class="form-group">
+          <label>Invigilator</label>
+          <input id="scheduleInvigilator" placeholder="Teacher name">
+        </div>
+
+        <div class="form-group">
+          <label>Status</label>
+          <select id="scheduleStatus">
+            <option>Upcoming</option>
+            <option>Completed</option>
+            <option>Cancelled</option>
+          </select>
+        </div>
+
+        <div class="form-group full">
+          <label>Instructions</label>
+          <textarea id="scheduleInstructions"></textarea>
+        </div>
+
+      </div>
+
+      <div class="buttons">
+        <button class="primary" type="submit">
+          💾 Save Subject Schedule
+        </button>
+
+        <button class="gray" type="reset">
+          Reset
+        </button>
+      </div>
+
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>Complete Date Sheet</h2>
+
+    <div class="filter-grid no-print">
+
+      <input
+        id="scheduleSearch"
+        placeholder="Search exam, subject, class..."
+        oninput="renderSchedules()">
+
+      <select id="scheduleClassFilter" onchange="renderSchedules()">
+        <option value="">All Classes</option>
+      </select>
+
+      <select id="scheduleSessionFilter" onchange="renderSchedules()">
+        <option value="">All Sessions</option>
+        <option>2026-27</option>
+        <option>2027-28</option>
+      </select>
+
+      <select id="scheduleStatusFilter" onchange="renderSchedules()">
+        <option value="">All Status</option>
+        <option>Upcoming</option>
+        <option>Completed</option>
+        <option>Cancelled</option>
+      </select>
+
+      <input
+        type="date"
+        id="scheduleDateFilter"
+        onchange="renderSchedules()">
+
+    </div>
+
+    <div class="buttons no-print">
+      <button class="primary" onclick="loadSchedules()">
+        🔄 Refresh
+      </button>
+
+      <button class="success" onclick="window.print()">
+        🖨️ Print Date Sheet
+      </button>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Exam</th>
+            <th>Session</th>
+            <th>Class</th>
+            <th>Section</th>
+            <th>Subject</th>
+            <th>Date</th>
+            <th>Time</th>
+            <th>Type</th>
+            <th>Marks</th>
+            <th>Room</th>
+            <th>Invigilator</th>
+            <th>Status</th>
+            <th class="no-print">Action</th>
+          </tr>
+        </thead>
+
+        <tbody id="scheduleTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</section>
+
+<!-- STUDENT DATA -->
+
+<section id="studentPanel" class="panel">
+
+  <div class="card">
+    <h2>👨‍🎓 Firebase Student Data</h2>
+
+    <div class="filter-grid no-print">
+
+      <input
+        id="studentSearch"
+        placeholder="Search name, admission no, roll no..."
+        oninput="renderStudents()">
+
+      <select id="studentClassFilter" onchange="renderStudents()">
+        <option value="">All Classes</option>
+      </select>
+
+      <select id="studentSectionFilter" onchange="renderStudents()">
+        <option value="">All Sections</option>
+        <option>A</option>
+        <option>B</option>
+        <option>C</option>
+        <option>D</option>
+      </select>
+
+    </div>
+
+    <div class="buttons no-print">
+      <button class="primary" onclick="loadStudents()">
+        🔄 Load Firebase Students
+      </button>
+
+      <button class="success" onclick="window.print()">
+        🖨️ Print Students
+      </button>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Admission No.</th>
+            <th>Roll No.</th>
+            <th>Student Name</th>
+            <th>Class</th>
+            <th>Section</th>
+            <th>Father Name</th>
+            <th>Mobile</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+
+        <tbody id="studentTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</section>
+
+<!-- ROOM MANAGEMENT -->
+
+<section id="roomPanel" class="panel">
+
+  <div class="card">
+    <h2>🏫 Room Management</h2>
+
+    <form id="roomForm">
+
+      <div class="form-grid">
+
+        <div class="form-group">
+          <label>Room Number *</label>
+          <input id="roomNumber" required placeholder="Room 101">
+        </div>
+
+        <div class="form-group">
+          <label>Room Name</label>
+          <input id="roomName" placeholder="Class 10 Room">
+        </div>
+
+        <div class="form-group">
+          <label>Capacity *</label>
+          <input type="number" id="roomCapacity" min="1" required>
+        </div>
+
+        <div class="form-group">
+          <label>Building / Floor</label>
+          <input id="roomBuilding">
+        </div>
+
+        <div class="form-group">
+          <label>Invigilator</label>
+          <input id="roomInvigilator">
+        </div>
+
+      </div>
+
+      <div class="buttons">
+        <button class="primary" type="submit">
+          💾 Save Room
+        </button>
+      </div>
+
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>Room List</h2>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Room Number</th>
+            <th>Room Name</th>
+            <th>Capacity</th>
+            <th>Building</th>
+            <th>Invigilator</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+
+        <tbody id="roomTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</section>
+
+<!-- ROOM PLAN -->
+
+<section id="planPanel" class="panel">
+
+  <div class="card">
+    <h2>🪑 Room-wise Exam Plan</h2>
+
+    <div class="form-grid">
+
+      <div class="form-group">
+        <label>Exam</label>
+        <select id="planExam">
+          <option value="">Select Exam</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Exam Date</label>
+        <input type="date" id="planDate">
+      </div>
+
+      <div class="form-group">
+        <label>Room</label>
+        <select id="planRoom">
+          <option value="">Select Room</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Class</label>
+        <select id="planClass">
+          <option value="">All Classes</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Section</label>
+        <select id="planSection">
+          <option value="">All Sections</option>
+          <option>A</option>
+          <option>B</option>
+          <option>C</option>
+          <option>D</option>
+        </select>
+      </div>
+
+    </div>
+
+    <div class="buttons">
+      <button class="primary" onclick="generateRoomPlan()">
+        Generate Room Plan
+      </button>
+
+      <button class="success" onclick="window.print()">
+        Print Room Plan
+      </button>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Seat No.</th>
+            <th>Room</th>
+            <th>Admission No.</th>
+            <th>Roll No.</th>
+            <th>Student Name</th>
+            <th>Class</th>
+            <th>Section</th>
+            <th>Father Name</th>
+          </tr>
+        </thead>
+
+        <tbody id="roomPlanBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</section>
+
+<!-- ADMIT CARD -->
+
+<section id="admitPanel" class="panel">
+
+  <div class="card">
+    <h2>🎫 Admit Card Generation</h2>
+
+    <div class="form-grid">
+
+      <div class="form-group">
+        <label>Select Exam</label>
+        <select id="admitExam">
+          <option value="">Select Exam</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Select Student</label>
+        <select id="admitStudent">
+          <option value="">Select Student</option>
+        </select>
+      </div>
+
+    </div>
+
+    <div class="buttons">
+      <button class="primary" onclick="generateAdmitCard()">
+        Generate Admit Card
+      </button>
+    </div>
+  </div>
+
+  <div id="admitOutput"></div>
+
+</section>
+
+<!-- MARKS ENTRY -->
+
+<section id="marksPanel" class="panel">
+
+  <div class="card">
+    <h2>📊 Marks Entry</h2>
+
+    <form id="marksForm">
+
+      <div class="form-grid">
+
+        <div class="form-group">
+          <label>Exam *</label>
+          <select id="marksExam" required>
+            <option value="">Select Exam</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Student *</label>
+          <select id="marksStudent" required>
+            <option value="">Select Student</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Subject *</label>
+          <input id="marksSubject" required placeholder="Mathematics">
+        </div>
+
+        <div class="form-group">
+          <label>Maximum Marks</label>
+          <input type="number" id="marksMaximum" value="100" min="1">
+        </div>
+
+        <div class="form-group">
+          <label>Obtained Marks *</label>
+          <input type="number" id="marksObtained" required min="0">
+        </div>
+
+        <div class="form-group">
+          <label>Remarks</label>
+          <input id="marksRemarks">
+        </div>
+
+      </div>
+
+      <div class="buttons">
+        <button class="primary" type="submit">
+          💾 Save Marks
+        </button>
+      </div>
+
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>Marks Records</h2>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Exam</th>
+            <th>Student</th>
+            <th>Admission No.</th>
+            <th>Class</th>
+            <th>Subject</th>
+            <th>Maximum</th>
+            <th>Obtained</th>
+            <th>Percentage</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+
+        <tbody id="marksTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</section>
+
+<!-- RESULT -->
+
+<section id="resultPanel" class="panel">
+
+  <div class="card">
+    <h2>🏆 Student Result Sheet</h2>
+
+    <div class="form-grid">
+
+      <div class="form-group">
+        <label>Exam</label>
+        <select id="resultExam">
+          <option value="">Select Exam</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Student</label>
+        <select id="resultStudent">
+          <option value="">Select Student</option>
+        </select>
+      </div>
+
+    </div>
+
+    <div class="buttons">
+      <button class="primary" onclick="generateResult()">
+        Generate Result
+      </button>
+
+      <button class="success" onclick="window.print()">
+        Print Result
+      </button>
+    </div>
+  </div>
+
+  <div id="resultOutput"></div>
+
+</section>
+
+</main>
+
+<script type="module" src="./js/examination.js"></script>
+
+</body>
+</html>

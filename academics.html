@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+
+<title>HPS Academic Management</title>
+
+<style>
+*{
+    box-sizing:border-box;
+    margin:0;
+    padding:0;
+    font-family:Arial,Helvetica,sans-serif;
+}
+
+body{
+    background:#f4f7fb;
+    color:#172033;
+}
+
+.header{
+    background:linear-gradient(135deg,#0f3d70,#2563eb);
+    color:#fff;
+    padding:22px 30px;
+}
+
+.header-content{
+    max-width:1450px;
+    margin:auto;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:20px;
+}
+
+.header h1{
+    font-size:26px;
+}
+
+.header p{
+    margin-top:5px;
+    opacity:.9;
+}
+
+.header-actions{
+    display:flex;
+    gap:10px;
+}
+
+.container{
+    max-width:1450px;
+    margin:auto;
+    padding:25px;
+}
+
+.stats{
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:15px;
+    margin-bottom:20px;
+}
+
+.stat{
+    background:#fff;
+    padding:20px;
+    border-radius:14px;
+    box-shadow:0 5px 20px rgba(0,0,0,.06);
+}
+
+.stat-icon{
+    font-size:28px;
+}
+
+.stat small{
+    display:block;
+    color:#64748b;
+    margin-top:8px;
+}
+
+.stat h2{
+    color:#2563eb;
+    margin-top:5px;
+    font-size:28px;
+}
+
+.tabs{
+    display:flex;
+    gap:8px;
+    background:#fff;
+    padding:8px;
+    border-radius:14px;
+    margin-bottom:20px;
+    box-shadow:0 5px 20px rgba(0,0,0,.06);
+    overflow-x:auto;
+}
+
+.tab{
+    padding:12px 20px;
+    border:0;
+    border-radius:9px;
+    background:#f1f5f9;
+    color:#475569;
+    cursor:pointer;
+    white-space:nowrap;
+    font-weight:bold;
+}
+
+.tab.active{
+    background:#2563eb;
+    color:#fff;
+}
+
+.section{
+    display:none;
+}
+
+.section.active{
+    display:block;
+}
+
+.card{
+    background:#fff;
+    border-radius:15px;
+    box-shadow:0 5px 20px rgba(15,23,42,.07);
+    margin-bottom:20px;
+    overflow:hidden;
+}
+
+.card-header{
+    padding:18px 20px;
+    border-bottom:1px solid #e5eaf1;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:15px;
+}
+
+.card-header h2,
+.card-header h3{
+    font-size:18px;
+}
+
+.card-header small{
+    color:#64748b;
+}
+
+.card-body{
+    padding:20px;
+}
+
+.form-grid{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:15px;
+}
+
+.form-group label{
+    display:block;
+    font-size:13px;
+    font-weight:bold;
+    color:#475569;
+    margin-bottom:7px;
+}
+
+input,
+select,
+textarea{
+    width:100%;
+    border:1px solid #d6deea;
+    border-radius:9px;
+    padding:12px;
+    outline:none;
+    background:#fff;
+}
+
+textarea{
+    min-height:110px;
+    resize:vertical;
+}
+
+input:focus,
+select:focus,
+textarea:focus{
+    border-color:#2563eb;
+    box-shadow:0 0 0 3px rgba(37,99,235,.08);
+}
+
+.full{
+    grid-column:1/-1;
+}
+
+button{
+    border:0;
+    cursor:pointer;
+    border-radius:9px;
+    padding:11px 16px;
+    font-weight:bold;
+}
+
+.primary{
+    background:#2563eb;
+    color:#fff;
+}
+
+.success{
+    background:#16a34a;
+    color:#fff;
+}
+
+.danger{
+    background:#dc2626;
+    color:#fff;
+}
+
+.warning{
+    background:#f59e0b;
+    color:#fff;
+}
+
+.secondary{
+    background:#e8eef7;
+    color:#1e40af;
+}
+
+.actions{
+    display:flex;
+    gap:10px;
+    margin-top:18px;
+    flex-wrap:wrap;
+}
+
+.search-box{
+    margin-bottom:15px;
+}
+
+.search-box input{
+    max-width:450px;
+}
+
+.table-wrap{
+    overflow-x:auto;
+}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+    min-width:850px;
+}
+
+th{
+    background:#f8fafc;
+    color:#475569;
+    font-size:12px;
+    text-align:left;
+}
+
+th,
+td{
+    padding:13px 15px;
+    border-bottom:1px solid #edf1f6;
+}
+
+tr:hover{
+    background:#f8fbff;
+}
+
+.badge{
+    display:inline-block;
+    padding:5px 9px;
+    border-radius:20px;
+    background:#eef4ff;
+    color:#1d4ed8;
+    font-size:12px;
+    font-weight:bold;
+}
+
+.teacher-card{
+    display:flex;
+    align-items:center;
+    gap:12px;
+}
+
+.teacher-avatar{
+    width:42px;
+    height:42px;
+    border-radius:50%;
+    background:linear-gradient(135deg,#2563eb,#0f3d70);
+    color:#fff;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-weight:bold;
+}
+
+.teacher-info strong{
+    display:block;
+}
+
+.teacher-info small{
+    color:#64748b;
+}
+
+.action-btn{
+    padding:7px 10px;
+    font-size:12px;
+    margin-right:4px;
+}
+
+.message{
+    display:none;
+    padding:13px 16px;
+    border-radius:9px;
+    margin-bottom:18px;
+}
+
+.success-message{
+    background:#dcfce7;
+    color:#166534;
+}
+
+.error-message{
+    background:#fee2e2;
+    color:#991b1b;
+}
+
+.empty{
+    text-align:center;
+    padding:35px;
+    color:#64748b;
+}
+
+.loading{
+    text-align:center;
+    padding:30px;
+    color:#64748b;
+}
+
+.teacher-source{
+    background:#eff6ff;
+    border:1px solid #bfdbfe;
+    padding:12px 15px;
+    border-radius:10px;
+    color:#1e40af;
+    margin-bottom:15px;
+}
+
+@media(max-width:1000px){
+    .stats{
+        grid-template-columns:repeat(2,1fr);
+    }
+
+    .form-grid{
+        grid-template-columns:1fr 1fr;
+    }
+}
+
+@media(max-width:650px){
+    .container{
+        padding:14px;
+    }
+
+    .header{
+        padding:18px;
+    }
+
+    .header-content{
+        flex-direction:column;
+        align-items:flex-start;
+    }
+
+    .stats,
+    .form-grid{
+        grid-template-columns:1fr;
+    }
+
+    .full{
+        grid-column:auto;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header class="header">
+
+    <div class="header-content">
+
+        <div>
+            <h1>🎓 Himalayan Public School</h1>
+            <p>Academic Management • Session 2026-27</p>
+        </div>
+
+        <div class="header-actions">
+            <button class="secondary" id="refreshBtn">
+                🔄 Refresh
+            </button>
+
+            <button class="secondary" id="backBtn">
+                ← Dashboard
+            </button>
+        </div>
+
+    </div>
+
+</header>
+
+<div class="container">
+
+<div id="message" class="message"></div>
+
+<!-- STATS -->
+
+<div class="stats">
+
+    <div class="stat">
+        <div class="stat-icon">👨‍🏫</div>
+        <small>Total Teachers</small>
+        <h2 id="totalTeachers">0</h2>
+    </div>
+
+    <div class="stat">
+        <div class="stat-icon">🏫</div>
+        <small>Class Teachers</small>
+        <h2 id="totalClassTeachers">0</h2>
+    </div>
+
+    <div class="stat">
+        <div class="stat-icon">⏰</div>
+        <small>Timetable Periods</small>
+        <h2 id="totalPeriods">0</h2>
+    </div>
+
+    <div class="stat">
+        <div class="stat-icon">📚</div>
+        <small>Syllabus Records</small>
+        <h2 id="totalSyllabus">0</h2>
+    </div>
+
+</div>
+
+<!-- TABS -->
+
+<div class="tabs">
+
+    <button class="tab active" data-tab="teachers">
+        👨‍🏫 Teachers
+    </button>
+
+    <button class="tab" data-tab="syllabus">
+        📚 Syllabus
+    </button>
+
+    <button class="tab" data-tab="teacherAssignment">
+        🏫 Class Teacher
+    </button>
+
+    <button class="tab" data-tab="room">
+        🚪 Room No.
+    </button>
+
+    <button class="tab" data-tab="period">
+        ⏰ Period / Timetable
+    </button>
+
+</div>
+
+
+<!-- ================= TEACHERS ================= -->
+
+<section class="section active" id="teachers">
+
+<div class="card">
+
+    <div class="card-header">
+
+        <div>
+            <h2>👨‍🏫 Teacher Panel Data</h2>
+            <small>
+                Teacher Panel की <b>teachers</b> collection से data
+            </small>
+        </div>
+
+    </div>
+
+    <div class="card-body">
+
+        <div class="teacher-source">
+            🔗 यहाँ teacher manually add नहीं किया जाएगा।
+            Teacher Panel में teacher add होने पर Firebase से यहाँ दिखाई देगा।
+        </div>
+
+        <div class="search-box">
+            <input
+                type="search"
+                id="teacherSearch"
+                placeholder="🔍 Teacher name, subject, mobile search करें..."
+            >
+        </div>
+
+    </div>
+
+    <div class="table-wrap">
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>Teacher</th>
+                    <th>Subject</th>
+                    <th>Class</th>
+                    <th>Mobile</th>
+                    <th>Email</th>
+                    <th>Designation</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+
+            <tbody id="teachersTable">
+
+                <tr>
+                    <td colspan="7" class="loading">
+                        Loading teachers...
+                    </td>
+                </tr>
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+</section>
+
+
+<!-- ================= SYLLABUS ================= -->
+
+<section class="section" id="syllabus">
+
+<div class="card">
+
+    <div class="card-header">
+
+        <div>
+            <h2>📚 Class Wise Syllabus</h2>
+            <small>Class और subject के अनुसार syllabus</small>
+        </div>
+
+    </div>
+
+    <div class="card-body">
+
+        <div class="form-grid">
+
+            <div class="form-group">
+
+                <label>Class</label>
+
+                <select id="syllabusClass">
+
+                    <option value="">
+                        Select Class
+                    </option>
+
+                </select>
+
+            </div>
+
+            <div class="form-group">
+
+                <label>Subject</label>
+
+                <input
+                    id="syllabusSubject"
+                    placeholder="Mathematics"
+                >
+
+            </div>
+
+            <div class="form-group">
+
+                <label>Chapter / Unit</label>
+
+                <input
+                    id="chapter"
+                    placeholder="Chapter 1"
+                >
+
+            </div>
+
+            <div class="form-group full">
+
+                <label>Syllabus Details</label>
+
+                <textarea
+                    id="syllabusDetails"
+                    placeholder="Enter complete syllabus..."
+                ></textarea>
+
+            </div>
+
+        </div>
+
+        <div class="actions">
+
+            <button class="success" id="saveSyllabus">
+                💾 Save Syllabus
+            </button>
+
+            <button class="secondary" id="clearSyllabus">
+                Clear
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<div class="card">
+
+    <div class="card-header">
+
+        <h3>📖 Saved Syllabus</h3>
+
+        <select id="syllabusFilter">
+            <option value="">All Classes</option>
+        </select>
+
+    </div>
+
+    <div class="table-wrap">
+
+        <table>
+
+            <thead>
+
+                <tr>
+                    <th>Class</th>
+                    <th>Subject</th>
+                    <th>Chapter / Unit</th>
+                    <th>Syllabus</th>
+                    <th>Action</th>
+                </tr>
+
+            </thead>
+
+            <tbody id="syllabusTable">
+
+                <tr>
+                    <td colspan="5" class="empty">
+                        No syllabus records
+                    </td>
+                </tr>
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+</section>
+
+
+<!-- ================= CLASS TEACHER ================= -->
+
+<section class="section" id="teacherAssignment">
+
+<div class="card">
+
+    <div class="card-header">
+
+        <div>
+            <h2>🏫 Class Teacher Assignment</h2>
+            <small>
+                Teacher Panel से teacher select करें
+            </small>
+        </div>
+
+    </div>
+
+    <div class="card-body">
+
+        <div class="form-grid">
+
+            <div class="form-group">
+
+                <label>Class</label>
+
+                <select id="teacherClass">
+
+                    <option value="">
+                        Select Class
+                    </option>
+
+                </select>
+
+            </div>
+
+            <div class="form-group">
+
+                <label>Teacher</label>
+
+                <select id="teacherSelect">
+
+                    <option value="">
+                        Select Teacher
+                    </option>
+
+                </select>
+
+            </div>
+
+            <div class="form-group">
+
+                <label>Teacher Mobile</label>
+
+                <input
+                    id="assignedTeacherMobile"
+                    readonly
+                    placeholder="Auto"
+                >
+
+            </div>
+
+        </div>
+
+        <div class="actions">
+
+            <button class="success" id="saveTeacher">
+                💾 Assign Class Teacher
+            </button>
+
+            <button class="secondary" id="clearTeacher">
+                Clear
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<div class="card">
+
+    <div class="card-header">
+
+        <h3>👨‍🏫 Class Teacher List</h3>
+
+    </div>
+
+    <div class="table-wrap">
+
+        <table>
+
+            <thead>
+
+                <tr>
+                    <th>Class</th>
+                    <th>Teacher</th>
+                    <th>Mobile</th>
+                    <th>Subject</th>
+                    <th>Action</th>
+                </tr>
+
+            </thead>
+
+            <tbody id="teacherTable">
+
+                <tr>
+                    <td colspan="5" class="empty">
+                        No class teacher records
+                    </td>
+                </tr>
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+</section>
+
+
+<!-- ================= ROOM ================= -->
+
+<section class="section" id="room">
+
+<div class="card">
+
+    <div class="card-header">
+
+        <h2>🚪 Class Room Management</h2>
+
+    </div>
+
+    <div class="card-body">
+
+        <div class="form-grid">
+
+            <div class="form-group">
+
+                <label>Class</label>
+
+                <select id="roomClass">
+
+                    <option value="">
+                        Select Class
+                    </option>
+
+                </select>
+
+            </div>
+
+            <div class="form-group">
+
+                <label>Room No.</label>
+
+                <input
+                    id="roomNo"
+                    placeholder="101"
+                >
+
+            </div>
+
+            <div class="form-group">
+
+                <label>Room Name</label>
+
+                <input
+                    id="roomName"
+                    placeholder="Class Room / Smart Room"
+                >
+
+            </div>
+
+        </div>
+
+        <div class="actions">
+
+            <button class="success" id="saveRoom">
+                💾 Save Room
+            </button>
+
+            <button class="secondary" id="clearRoom">
+                Clear
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<div class="card">
+
+    <div class="card-header">
+        <h3>🚪 Class Room List</h3>
+    </div>
+
+    <div class="table-wrap">
+
+        <table>
+
+            <thead>
+
+                <tr>
+                    <th>Class</th>
+                    <th>Room No.</th>
+                    <th>Room Name</th>
+                    <th>Action</th>
+                </tr>
+
+            </thead>
+
+            <tbody id="roomTable">
+
+                <tr>
+                    <td colspan="4" class="empty">
+                        No room records
+                    </td>
+                </tr>
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+</section>
+
+
+<!-- ================= PERIOD ================= -->
+
+<section class="section" id="period">
+
+<div class="card">
+
+    <div class="card-header">
+
+        <h2>⏰ Period / Class Timetable</h2>
+
+    </div>
+
+    <div class="card-body">
+
+        <div class="form-grid">
+
+            <div class="form-group">
+
+                <label>Class</label>
+
+                <select id="periodClass">
+
+                    <option value="">
+                        Select Class
+                    </option>
+
+                </select>
+
+            </div>
+
+            <div class="form-group">
+
+                <label>Day</label>
+
+                <select id="periodDay">
+
+                    <option value="">
+                        Select Day
+                    </option>
+
+                    <option>Monday</option>
+                    <option>Tuesday</option>
+                    <option>Wednesday</option>
+                    <option>Thursday</option>
+                    <option>Friday</option>
+                    <option>Saturday</option>
+
+                </select>
+
+            </div>
+
+            <div class="form-group">
+
+                <label>Period No.</label>
+
+                <select id="periodNo">
+
+                    <option value="">
+                        Select Period
+                    </option>
+
+                    <option>1</option>
+                    <option>2</option>
+                    <option>3</option>
+                    <option>4</option>
+                    <option>5</option>
+                    <option>6</option>
+                    <option>7</option>
+                    <option>8</option>
+
+                </select>
+
+            </div>
+
+            <div class="form-group">
+
+                <label>Start Time</label>
+
+                <input type="time" id="startTime">
+
+            </div>
+
+            <div class="form-group">
+
+                <label>End Time</label>
+
+                <input type="time" id="endTime">
+
+            </div>
+
+            <div class="form-group">
+
+                <label>Subject</label>
+
+                <input
+                    id="periodSubject"
+                    placeholder="Mathematics"
+                >
+
+            </div>
+
+            <div class="form-group">
+
+                <label>Teacher</label>
+
+                <select id="periodTeacher">
+
+                    <option value="">
+                        Select Teacher
+                    </option>
+
+                </select>
+
+            </div>
+
+            <div class="form-group">
+
+                <label>Room No.</label>
+
+                <input
+                    id="periodRoom"
+                    placeholder="101"
+                >
+
+            </div>
+
+        </div>
+
+        <div class="actions">
+
+            <button class="success" id="savePeriod">
+                💾 Save Period
+            </button>
+
+            <button class="secondary" id="clearPeriod">
+                Clear
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<div class="card">
+
+    <div class="card-header">
+
+        <h3>🗓️ Timetable</h3>
+
+        <select id="periodFilter">
+
+            <option value="">
+                All Classes
+            </option>
+
+        </select>
+
+    </div>
+
+    <div class="table-wrap">
+
+        <table>
+
+            <thead>
+
+                <tr>
+                    <th>Class</th>
+                    <th>Day</th>
+                    <th>Period</th>
+                    <th>Time</th>
+                    <th>Subject</th>
+                    <th>Teacher</th>
+                    <th>Room</th>
+                    <th>Action</th>
+                </tr>
+
+            </thead>
+
+            <tbody id="periodTable">
+
+                <tr>
+                    <td colspan="8" class="empty">
+                        No timetable records
+                    </td>
+                </tr>
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+</section>
+
+</div>
+
+<script type="module" src="./js/academics.js"></script>
+
+</body>
+</html>
