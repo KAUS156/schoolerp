@@ -1,2183 +1,646 @@
-import {
-    auth,
-    db,
-    authPersistence
-} from "../firebase.js";
+/*
+==========================================================
+HIMALAYAN PUBLIC SCHOOL - ATTENDANCE ADMIN
+Teachers Attendance + Class-wise Student Attendance Update
+No emoji - Null-safe
+==========================================================
+*/
+
+import { db, auth } from "../firebase.js";
+
+import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
 
 import {
-    onAuthStateChanged
-} from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
-
-import {
-    collection,
-    getDocs,
-    doc,
-    setDoc,
-    serverTimestamp
+  collection,
+  getDocs,
+  doc,
+  setDoc,
+  updateDoc,
+  serverTimestamp
 } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
-
-
-/* =========================================
-   VARIABLES
-========================================= */
-
-let students = [];
-
-let teachers = [];
-
-let attendanceRecords = [];
-
-let classStudents = [];
-
-let attendanceMap = new Map();
 
 const SESSION = "2026-27";
 
-const ATTENDANCE_COLLECTION = "attendance";
+// =====================================================
+// STATE
+// =====================================================
 
+let teachers = [];
+let students = [];
+let teacherAttendance = [];
+let studentAttendance = [];
 
-/* =========================================
-   AUTH
-========================================= */
+let classStudents = [];
+let studentAttMap = new Map();
+let existingDoc = null;
 
-await authPersistence;
+// =====================================================
+// SAFE HELPERS
+// =====================================================
 
-
-onAuthStateChanged(
-    auth,
-    async user => {
-
-        if(!user){
-
-            window.location.replace(
-                "./login.html"
-            );
-
-            return;
-
-        }
-
-
-        document.getElementById(
-            "loggedTeacher"
-        ).textContent =
-            user.email || "Teacher";
-
-
-        await loadData();
-
-    }
-);
-
-
-/* =========================================
-   LOAD DATA
-========================================= */
-
-async function loadData(){
-
-    try{
-
-        const [
-            studentsSnap,
-            teachersSnap,
-            attendanceSnap
-        ] = await Promise.all([
-
-            getDocs(
-                collection(
-                    db,
-                    "students"
-                )
-            ),
-
-            getDocs(
-                collection(
-                    db,
-                    "teachers"
-                )
-            ),
-
-            getDocs(
-                collection(
-                    db,
-                    ATTENDANCE_COLLECTION
-                )
-            )
-
-        ]);
-
-
-        students =
-            studentsSnap.docs.map(
-                d => ({
-                    id:d.id,
-                    ...d.data()
-                })
-            );
-
-
-        teachers =
-            teachersSnap.docs.map(
-                d => ({
-                    id:d.id,
-                    ...d.data()
-                })
-            );
-
-
-        attendanceRecords =
-            attendanceSnap.docs.map(
-                d => ({
-                    id:d.id,
-                    ...d.data()
-                })
-            );
-
-
-        console.log(
-            "Students:",
-            students
-        );
-
-
-        console.log(
-            "Teachers:",
-            teachers
-        );
-
-
-        console.log(
-            "Attendance:",
-            attendanceRecords
-        );
-
-
-        populateClasses();
-
-        updateTeacherInfo();
-
-        updateStats();
-
-        showMessage(
-            "Attendance data loaded.",
-            "success"
-        );
-
-
-    }catch(error){
-
-        console.error(
-            "Attendance loading error:",
-            error
-        );
-
-
-        showMessage(
-            "Attendance loading error: " +
-            error.message,
-            "error"
-        );
-
-    }
-
+function $(id) {
+  return document.getElementById(id);
 }
 
-
-/* =========================================
-   GET STUDENT FIELD
-========================================= */
-
-function studentName(student){
-
-    return getField(
-        student,
-        [
-            "studentName",
-            "name",
-            "fullName"
-        ]
-    ) || "Unnamed Student";
-
+function setText(id, value) {
+  const el = $(id);
+  if (el) el.textContent = value;
 }
 
+function escapeHTML(v) {
+  return String(v ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
+}
 
-function studentClass(student){
+function getField(data, fields) {
+  if (!data) return "";
+  for (const f of fields) {
+    if (data[f] !== undefined && data[f] !== null && data[f] !== "") {
+      return data[f];
+    }
+  }
+  return "";
+}
 
-    return getField(
-        student,
-        [
-            "className",
-            "class",
-            "standard"
-        ]
+function num(v) {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : 0;
+}
+
+function todayString() {
+  const d = new Date();
+  return (
+    d.getFullYear() + "-" +
+    String(d.getMonth() + 1).padStart(2, "0") + "-" +
+    String(d.getDate()).padStart(2, "0")
+  );
+}
+
+function formatDate(value) {
+  if (!value) return "-";
+  try {
+    if (typeof value === "object" && typeof value.toDate === "function") {
+      return value.toDate().toLocaleDateString("en-IN");
+    }
+    if (value instanceof Date) {
+      return value.toLocaleDateString("en-IN");
+    }
+    const s = String(value);
+    if (/^\d{4}-\d{2}-\d{2}/.test(s)) {
+      const [y, m, d] = s.slice(0, 10).split("-");
+      return `${d}/${m}/${y}`;
+    }
+    const d = new Date(s);
+    if (!isNaN(d.getTime())) return d.toLocaleDateString("en-IN");
+    return s;
+  } catch {
+    return String(value);
+  }
+}
+
+function normalizeStatus(status) {
+  const v = String(status || "").toLowerCase().trim();
+  if (v === "p" || v === "present" || v === "true" || v === "1") return "present";
+  if (v === "a" || v === "absent" || v === "false" || v === "0") return "absent";
+  if (v === "l" || v === "leave") return "leave";
+  return "present";
+}
+
+function compareClasses(a, b) {
+  const A = String(a || "");
+  const B = String(b || "");
+  const nA = parseInt(A.replace(/\D/g, ""));
+  const nB = parseInt(B.replace(/\D/g, ""));
+  if (!isNaN(nA) && !isNaN(nB) && nA !== nB) return nA - nB;
+  return A.localeCompare(B, undefined, { numeric: true });
+}
+
+function compareStudents(a, b) {
+  const nA = getField(a, ["rollNo", "roll", "rollNumber"]);
+  const nB = getField(b, ["rollNo", "roll", "rollNumber"]);
+  if (nA !== "" && nB !== "") {
+    const r = String(nA).localeCompare(String(nB), undefined, { numeric: true });
+    if (r !== 0) return r;
+  }
+  return (
+    getField(a, ["studentName", "name", "fullName"]) || ""
+  ).localeCompare(
+    getField(b, ["studentName", "name", "fullName"]) || "",
+    undefined,
+    { numeric: true }
+  );
+}
+
+function showToast(message, type = "info") {
+  console.log(type.toUpperCase() + ":", message);
+  alert(message);
+}
+
+// =====================================================
+// INIT TABS
+// =====================================================
+
+function initTabs() {
+  document.querySelectorAll(".tab").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".tab").forEach((b) => b.classList.remove("active"));
+      document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+
+      btn.classList.add("active");
+      const panelId = btn.dataset.tab;
+      const panel = $(panelId);
+      if (panel) panel.classList.add("active");
+    });
+  });
+}
+
+// =====================================================
+// LOAD ALL DATA
+// =====================================================
+
+async function loadAllData() {
+  try {
+    const [teachersSnap, studentsSnap, teacherAttSnap, studentAttSnap] = await Promise.all([
+      getDocs(collection(db, "teachers")),
+      getDocs(collection(db, "students")),
+      getDocs(collection(db, "teacher_attendance")),
+      getDocs(collection(db, "attendance"))
+    ]);
+
+    teachers = teachersSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    students = studentsSnap.docs
+      .map((d) => ({ id: d.id, ...d.data() }))
+      .filter((s) => s.active !== false && s.deleted !== true && String(s.status || "").toLowerCase() !== "deleted");
+
+    teacherAttendance = teacherAttSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+    studentAttendance = studentAttSnap.docs.map((d) => ({ id: d.id, ...d.data() }));
+
+    populateTeacherFilter();
+    populateClasses();
+
+    updateTeacherStats();
+    renderTeacherAttendance();
+
+  } catch (err) {
+    console.error("Load error:", err);
+    showToast("Data load error: " + err.message, "error");
+  }
+}
+
+// =====================================================
+// TEACHER ATTENDANCE
+// =====================================================
+
+function populateTeacherFilter() {
+  const select = $("teacherFilter");
+  if (!select) return;
+
+  const previous = select.value;
+  select.innerHTML = `<option value="">All Teachers</option>`;
+
+  const list = [...teachers].sort((a, b) =>
+    String(getField(a, ["teacherName", "name", "fullName"])).localeCompare(
+      String(getField(b, ["teacherName", "name", "fullName"]))
+    )
+  );
+
+  list.forEach((t) => {
+    const id = String(getField(t, ["teacherId", "loginId", "email", "id"]) || t.id);
+    const name = getField(t, ["teacherName", "name", "fullName"]) || t.id;
+    const opt = document.createElement("option");
+    opt.value = id;
+    opt.textContent = name + " (" + id + ")";
+    select.appendChild(opt);
+  });
+
+  if (previous && [...select.options].some((o) => o.value === previous)) {
+    select.value = previous;
+  }
+}
+
+function updateTeacherStats() {
+  const today = todayString();
+
+  const todayRecords = teacherAttendance.filter((r) => {
+    const d = String(getField(r, ["date"]) || "").slice(0, 10);
+    return d === today;
+  });
+
+  const presentToday = todayRecords.filter(
+    (r) => normalizeStatus(getField(r, ["status"]) || "present") === "present"
+  ).length;
+
+  setText("tTotalTeachers", teachers.length);
+  setText("tPresentToday", presentToday);
+  setText("tAbsentToday", Math.max(0, teachers.length - presentToday));
+  setText("tTotalRecords", teacherAttendance.length);
+}
+
+function renderTeacherAttendance() {
+  const tbody = $("teacherAttTable");
+  if (!tbody) return;
+
+  const dateFilter = $("teacherAttDate")?.value || "";
+  const teacherFilter = $("teacherFilter")?.value || "";
+
+  let list = [...teacherAttendance];
+
+  if (dateFilter) {
+    list = list.filter(
+      (r) => String(getField(r, ["date"]) || "").slice(0, 10) === dateFilter
     );
+  }
 
-}
-
-
-function admissionNo(student){
-
-    return getField(
-        student,
-        [
-            "admissionNo",
-            "admissionNumber",
-            "admission"
-        ]
-    ) || "-";
-
-}
-
-
-/* =========================================
-   GET TEACHER FIELD
-========================================= */
-
-function teacherName(teacher){
-
-    return getField(
-        teacher,
-        [
-            "teacherName",
-            "name",
-            "fullName"
-        ]
+  if (teacherFilter) {
+    list = list.filter(
+      (r) => String(getField(r, ["teacherId"]) || "") === teacherFilter
     );
+  }
 
+  list.sort((a, b) => {
+    const da = String(getField(a, ["date"]) || "");
+    const db = String(getField(b, ["date"]) || "");
+    if (da !== db) return db.localeCompare(da);
+    return String(getField(b, ["time"]) || "").localeCompare(
+      String(getField(a, ["time"]) || "")
+    );
+  });
+
+  if (!list.length) {
+    tbody.innerHTML = `<tr><td colspan="8" class="empty">No teacher attendance records found.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = list
+    .map((r) => {
+      const date = formatDate(getField(r, ["date"]));
+      const teacherId = getField(r, ["teacherId"]) || "-";
+      const teacherName =
+        getField(r, ["teacherName"]) ||
+        findTeacherName(teacherId) ||
+        "-";
+      const time = getField(r, ["time"]) || "-";
+      const status = normalizeStatus(getField(r, ["status"]) || "present");
+      const gpsVerified = r.gpsVerified === true ? "Verified" : "No";
+      const distance = r.distanceMeters !== undefined && r.distanceMeters !== null
+        ? Math.round(num(r.distanceMeters)) + " m"
+        : "-";
+      const photo = getField(r, ["cameraPhoto"]) || "";
+
+      const photoHtml = photo
+        ? `<img src="${photo}" class="teacher-photo" onclick="openPhotoModal('${escapeHTML(r.id)}')" alt="Photo">`
+        : "-";
+
+      return `
+<tr>
+  <td>${escapeHTML(date)}</td>
+  <td>${escapeHTML(teacherId)}</td>
+  <td>${escapeHTML(teacherName)}</td>
+  <td>${escapeHTML(time)}</td>
+  <td><span class="badge ${status === "present" ? "present" : status === "absent" ? "absent" : "leave"}">${escapeHTML(status.toUpperCase())}</span></td>
+  <td>${escapeHTML(gpsVerified)}</td>
+  <td>${escapeHTML(distance)}</td>
+  <td>${photoHtml}</td>
+</tr>`;
+    })
+    .join("");
 }
 
-
-function teacherClass(teacher){
-
-    return getField(
-        teacher,
-        [
-            "className",
-            "class",
-            "standard",
-            "assignedClass"
-        ]
-    );
-
+function findTeacherName(teacherId) {
+  const t = teachers.find((x) => {
+    const ids = [
+      x.id,
+      getField(x, ["teacherId"]),
+      getField(x, ["loginId"]),
+      getField(x, ["email"])
+    ].map(String);
+    return ids.includes(String(teacherId));
+  });
+  return t ? getField(t, ["teacherName", "name", "fullName"]) : "";
 }
 
-
-/* =========================================
-   POPULATE CLASSES
-========================================= */
-
-function populateClasses(){
-
-    const set =
-        new Set();
-
-
-    /* Student classes */
-
-    students.forEach(
-        student => {
-
-            const cls =
-                studentClass(student);
-
-
-            if(cls){
-
-                set.add(
-                    String(cls)
-                );
-
-            }
-
-        }
-    );
-
-
-    /* Teacher assigned classes */
-
-    teachers.forEach(
-        teacher => {
-
-            const cls =
-                teacherClass(teacher);
-
-
-            if(cls){
-
-                set.add(
-                    String(cls)
-                );
-
-            }
-
-        }
-    );
-
-
-    const classes =
-        [...set].sort(
-            compareClasses
-        );
-
-
-    const selectors = [
-
-        "classSelect",
-        "reportClass"
-
-    ];
-
-
-    selectors.forEach(
-        id => {
-
-            const select =
-                document.getElementById(
-                    id
-                );
-
-
-            if(!select) return;
-
-
-            select.innerHTML =
-                `<option value="">Select Class</option>`;
-
-
-            classes.forEach(
-                cls => {
-
-                    const option =
-                        document.createElement(
-                            "option"
-                        );
-
-
-                    option.value =
-                        cls;
-
-
-                    option.textContent =
-                        "Class " + cls;
-
-
-                    select.appendChild(
-                        option
-                    );
-
-                }
-            );
-
-        }
-    );
-
-}
-
-
-/* =========================================
-   TEACHER INFO
-========================================= */
-
-function updateTeacherInfo(){
-
-    const user =
-        auth.currentUser;
-
-
-    if(!user){
-
-        return;
-
-    }
-
-
-    const teacher =
-        teachers.find(
-            t =>
-                String(
-                    getField(
-                        t,
-                        [
-                            "email",
-                            "emailAddress"
-                        ]
-                    )
-                )
-                .toLowerCase()
-                ===
-                String(
-                    user.email || ""
-                )
-                .toLowerCase()
-        );
-
-
-    const display =
-        document.getElementById(
-            "loggedTeacher"
-        );
-
-
-    if(teacher){
-
-        const name =
-            teacherName(teacher);
-
-
-        const cls =
-            teacherClass(teacher);
-
-
-        display.textContent =
-            name +
-            (
-                cls
-                ? " • Class " + cls
-                : ""
-            );
-
-    }else{
-
-        display.textContent =
-            user.email || "Teacher";
-
-    }
-
-}
-
-
-/* =========================================
-   LOAD CLASS
-========================================= */
-
-document
-.getElementById("loadClassBtn")
-.addEventListener(
-    "click",
-    loadClass
-);
-
-
-async function loadClass(){
-
-    const cls =
-        document.getElementById(
-            "classSelect"
-        ).value;
-
-
-    const date =
-        document.getElementById(
-            "attendanceDate"
-        ).value;
-
-
-    if(!cls){
-
-        alert(
-            "Class select करें."
-        );
-
-        return;
-
-    }
-
-
-    if(!date){
-
-        alert(
-            "Attendance date select करें."
-        );
-
-        return;
-
-    }
-
-
-    classStudents =
-        students
-        .filter(
-            student =>
-                String(
-                    studentClass(student)
-                ) ===
-                String(cls)
-        )
-        .sort(
-            compareStudents
-        );
-
-
-    if(!classStudents.length){
-
-        document.getElementById(
-            "attendanceTable"
-        ).innerHTML = `
-
-            <tr>
-
-                <td
-                    colspan="6"
-                    class="empty"
-                >
-
-                    इस class में कोई student नहीं मिला।
-
-                </td>
-
-            </tr>
-
-        `;
-
-
-        updateCurrentSummary();
-
-        return;
-
-    }
-
-
-    attendanceMap =
-        new Map();
-
-
-    /* Default Present */
-
-    classStudents.forEach(
-        student => {
-
-            attendanceMap.set(
-                student.id,
-                "present"
-            );
-
-        }
-    );
-
-
-    /* Load saved attendance */
-
-    const saved =
-        findAttendanceRecord(
-            cls,
-            date
-        );
-
-
-    if(saved){
-
-        if(
-            Array.isArray(
-                saved.records
-            )
-        ){
-
-            saved.records.forEach(
-                record => {
-
-                    if(record.studentId){
-
-                        attendanceMap.set(
-                            record.studentId,
-                            normalizeStatus(
-                                record.status
-                            )
-                        );
-
-                    }
-
-                }
-            );
-
-        }
-
-    }
-
-
-    renderAttendanceTable();
-
-    updateCurrentSummary();
-
-
-    if(saved){
-
-        showMessage(
-            "इस date की saved attendance load हो गई.",
-            "info"
-        );
-
-    }else{
-
-        showMessage(
-            "Class attendance तैयार है.",
-            "success"
-        );
-
-    }
-
-}
-
-
-/* =========================================
-   FIND ATTENDANCE
-========================================= */
-
-function findAttendanceRecord(
-    cls,
-    date
-){
-
-    return attendanceRecords.find(
-        record => {
-
-            const recordClass =
-                getField(
-                    record,
-                    [
-                        "className",
-                        "class",
-                        "standard"
-                    ]
-                );
-
-
-            const recordDate =
-                getField(
-                    record,
-                    [
-                        "date",
-                        "attendanceDate"
-                    ]
-                );
-
-
-            return (
-                String(recordClass) ===
-                String(cls)
-                &&
-                String(recordDate).slice(0,10) ===
-                String(date).slice(0,10)
-            );
-
-        }
-    );
-
-}
-
-
-/* =========================================
-   RENDER ATTENDANCE TABLE
-========================================= */
-
-function renderAttendanceTable(){
-
-    const table =
-        document.getElementById(
-            "attendanceTable"
-        );
-
-
-    const search =
-        document.getElementById(
-            "studentSearch"
-        ).value
-        .trim()
-        .toLowerCase();
-
-
-    const filter =
-        document.getElementById(
-            "attendanceFilter"
-        ).value;
-
-
-    let records =
-        classStudents.filter(
-            student => {
-
-                const name =
-                    studentName(student)
-                    .toLowerCase();
-
-
-                const admission =
-                    admissionNo(student)
-                    .toLowerCase();
-
-
-                const status =
-                    attendanceMap.get(
-                        student.id
-                    ) || "present";
-
-
-                const matchesSearch =
-                    !search ||
-                    name.includes(search) ||
-                    admission.includes(search);
-
-
-                const matchesFilter =
-                    !filter ||
-                    status === filter;
-
-
-                return (
-                    matchesSearch &&
-                    matchesFilter
-                );
-
-            }
-        );
-
-
-    if(!records.length){
-
-        table.innerHTML = `
-
-            <tr>
-
-                <td
-                    colspan="6"
-                    class="empty"
-                >
-
-                    कोई student नहीं मिला।
-
-                </td>
-
-            </tr>
-
-        `;
-
-        return;
-
-    }
-
-
-    table.innerHTML =
-        records.map(
-            (student,index) => {
-
-                const name =
-                    studentName(
-                        student
-                    );
-
-
-                const admission =
-                    admissionNo(
-                        student
-                    );
-
-
-                const cls =
-                    studentClass(
-                        student
-                    );
-
-
-                const status =
-                    attendanceMap.get(
-                        student.id
-                    ) || "present";
-
-
-                const initial =
-                    name
-                    .charAt(0)
-                    .toUpperCase();
-
-
-                return `
-
-                    <tr>
-
-                        <td>
-                            ${index + 1}
-                        </td>
-
-
-                        <td>
-
-                            <div class="student">
-
-                                <div class="student-avatar">
-
-                                    ${escapeHtml(
-                                        initial
-                                    )}
-
-                                </div>
-
-                                <strong>
-
-                                    ${escapeHtml(
-                                        name
-                                    )}
-
-                                </strong>
-
-                            </div>
-
-                        </td>
-
-
-                        <td class="roll">
-
-                            ${escapeHtml(
-                                admission
-                            )}
-
-                        </td>
-
-
-                        <td>
-
-                            <span class="badge present-badge">
-
-                                Class
-                                ${escapeHtml(
-                                    cls
-                                )}
-
-                            </span>
-
-                        </td>
-
-
-                        <td>
-
-                            <div class="status-buttons">
-
-
-                                <button
-                                    class="status-btn ${status === "present" ? "active-present" : ""}"
-                                    onclick="setAttendance('${student.id}','present')"
-                                >
-                                    ✅ Present
-                                </button>
-
-
-                                <button
-                                    class="status-btn ${status === "absent" ? "active-absent" : ""}"
-                                    onclick="setAttendance('${student.id}','absent')"
-                                >
-                                    ❌ Absent
-                                </button>
-
-
-                                <button
-                                    class="status-btn ${status === "leave" ? "active-leave" : ""}"
-                                    onclick="setAttendance('${student.id}','leave')"
-                                >
-                                    🟡 Leave
-                                </button>
-
-
-                            </div>
-
-                        </td>
-
-
-                        <td>
-
-                            ${statusBadge(
-                                status
-                            )}
-
-                        </td>
-
-                    </tr>
-
-                `;
-
-            }
-        ).join("");
-
-}
-
-
-/* =========================================
-   SET ATTENDANCE
-========================================= */
-
-window.setAttendance =
-function(
-    studentId,
-    status
-){
-
-    attendanceMap.set(
-        studentId,
-        status
-    );
-
-
-    renderAttendanceTable();
-
-    updateCurrentSummary();
-
+window.loadTeacherAttendance = function () {
+  const date = $("teacherAttDate")?.value || "";
+  if (!date) {
+    alert("Date select karein.");
+    return;
+  }
+  renderTeacherAttendance();
 };
 
-
-/* =========================================
-   MARK ALL
-========================================= */
-
-document
-.getElementById("markAllPresentBtn")
-.addEventListener(
-    "click",
-    () => {
-
-        classStudents.forEach(
-            student => {
-
-                attendanceMap.set(
-                    student.id,
-                    "present"
-                );
-
-            }
-        );
-
-
-        renderAttendanceTable();
-
-        updateCurrentSummary();
-
-    }
-);
-
-
-document
-.getElementById("markAllAbsentBtn")
-.addEventListener(
-    "click",
-    () => {
-
-        classStudents.forEach(
-            student => {
-
-                attendanceMap.set(
-                    student.id,
-                    "absent"
-                );
-
-            }
-        );
-
-
-        renderAttendanceTable();
-
-        updateCurrentSummary();
-
-    }
-);
-
-
-document
-.getElementById("markAllLeaveBtn")
-.addEventListener(
-    "click",
-    () => {
-
-        classStudents.forEach(
-            student => {
-
-                attendanceMap.set(
-                    student.id,
-                    "leave"
-                );
-
-            }
-        );
-
-
-        renderAttendanceTable();
-
-        updateCurrentSummary();
-
-    }
-);
-
-
-/* =========================================
-   CURRENT SUMMARY
-========================================= */
-
-function updateCurrentSummary(){
-
-    let present = 0;
-
-    let absent = 0;
-
-    let leave = 0;
-
-
-    classStudents.forEach(
-        student => {
-
-            const status =
-                attendanceMap.get(
-                    student.id
-                ) || "present";
-
-
-            if(status === "present"){
-
-                present++;
-
-            }else if(status === "absent"){
-
-                absent++;
-
-            }else if(status === "leave"){
-
-                leave++;
-
-            }
-
-        }
-    );
-
-
-    document.getElementById(
-        "classStudentCount"
-    ).textContent =
-        classStudents.length;
-
-
-    document.getElementById(
-        "currentPresent"
-    ).textContent =
-        present;
-
-
-    document.getElementById(
-        "currentAbsent"
-    ).textContent =
-        absent;
-
-
-    document.getElementById(
-        "currentLeave"
-    ).textContent =
-        leave;
-
-}
-
-
-/* =========================================
-   SAVE ATTENDANCE
-========================================= */
-
-document
-.getElementById("saveAttendanceBtn")
-.addEventListener(
-    "click",
-    saveAttendance
-);
-
-
-async function saveAttendance(){
-
-    const cls =
-        document.getElementById(
-            "classSelect"
-        ).value;
-
-
-    const date =
-        document.getElementById(
-            "attendanceDate"
-        ).value;
-
-
-    if(!cls){
-
-        alert(
-            "Class select करें."
-        );
-
-        return;
-
-    }
-
-
-    if(!date){
-
-        alert(
-            "Date select करें."
-        );
-
-        return;
-
-    }
-
-
-    if(!classStudents.length){
-
-        alert(
-            "पहले class load करें."
-        );
-
-        return;
-
-    }
-
-
-    try{
-
-        const records =
-            classStudents.map(
-                student => ({
-
-                    studentId:
-                        student.id,
-
-                    studentName:
-                        studentName(student),
-
-                    admissionNo:
-                        admissionNo(student),
-
-                    className:
-                        studentClass(student),
-
-                    status:
-                        attendanceMap.get(
-                            student.id
-                        ) || "present"
-
-                })
-            );
-
-
-        const present =
-            records.filter(
-                r => r.status === "present"
-            ).length;
-
-
-        const absent =
-            records.filter(
-                r => r.status === "absent"
-            ).length;
-
-
-        const leave =
-            records.filter(
-                r => r.status === "leave"
-            ).length;
-
-
-        /*
-         * One document per class + date.
-         *
-         * Example:
-         * attendance_Class10_2026-09-17
-         */
-
-        const safeClass =
-            String(cls)
-            .replace(
-                /[^a-zA-Z0-9_-]/g,
-                "_"
-            );
-
-
-        const documentId =
-            `${SESSION}_${safeClass}_${date}`;
-
-
-        await setDoc(
-            doc(
-                db,
-                ATTENDANCE_COLLECTION,
-                documentId
-            ),
-            {
-
-                className:
-                    cls,
-
-                date:
-
-                    date,
-
-                session:
-                    SESSION,
-
-                teacherId:
-                    auth.currentUser?.uid ||
-                    "",
-
-                teacherEmail:
-                    auth.currentUser?.email ||
-                    "",
-
-                records,
-
-                totalStudents:
-                    records.length,
-
-                present,
-
-                absent,
-
-                leave,
-
-                attendancePercent:
-                    percentage(
-                        present,
-                        records.length
-                    ),
-
-                updatedAt:
-                    serverTimestamp(),
-
-                updatedBy:
-                    auth.currentUser?.uid ||
-                    ""
-
-            },
-            {
-                merge:true
-            }
-        );
-
-
-        showMessage(
-            `✅ Class ${cls} की attendance save हो गई. Present: ${present}, Absent: ${absent}, Leave: ${leave}`,
-            "success"
-        );
-
-
-        await reloadAttendanceRecords();
-
-        updateStats();
-
-
-    }catch(error){
-
-        console.error(
-            "Save attendance error:",
-            error
-        );
-
-
-        showMessage(
-            "Attendance save error: " +
-            error.message,
-            "error"
-        );
-
-    }
-
-}
-
-
-/* =========================================
-   RELOAD ATTENDANCE
-========================================= */
-
-async function reloadAttendanceRecords(){
-
-    const snapshot =
-        await getDocs(
-            collection(
-                db,
-                ATTENDANCE_COLLECTION
-            )
-        );
-
-
-    attendanceRecords =
-        snapshot.docs.map(
-            d => ({
-                id:d.id,
-                ...d.data()
-            })
-        );
-
-}
-
-
-/* =========================================
-   ATTENDANCE REPORT
-========================================= */
-
-document
-.getElementById("loadReportBtn")
-.addEventListener(
-    "click",
-    loadReport
-);
-
-
-async function loadReport(){
-
-    const cls =
-        document.getElementById(
-            "reportClass"
-        ).value;
-
-
-    const fromDate =
-        document.getElementById(
-            "fromDate"
-        ).value;
-
-
-    const toDate =
-        document.getElementById(
-            "toDate"
-        ).value;
-
-
-    const search =
-        document.getElementById(
-            "reportSearch"
-        ).value
-        .trim()
-        .toLowerCase();
-
-
-    if(!cls){
-
-        alert(
-            "Report के लिए Class select करें."
-        );
-
-        return;
-
-    }
-
-
-    const records =
-        new Map();
-
-
-    const relevantAttendance =
-        attendanceRecords.filter(
-            attendance => {
-
-                const attendanceClass =
-                    getField(
-                        attendance,
-                        [
-                            "className",
-                            "class",
-                            "standard"
-                        ]
-                    );
-
-
-                const date =
-                    String(
-                        getField(
-                            attendance,
-                            [
-                                "date",
-                                "attendanceDate"
-                            ]
-                        ) || ""
-                    ).slice(0,10);
-
-
-                if(
-                    String(attendanceClass) !==
-                    String(cls)
-                ){
-
-                    return false;
-
-                }
-
-
-                if(
-                    fromDate &&
-                    date < fromDate
-                ){
-
-                    return false;
-
-                }
-
-
-                if(
-                    toDate &&
-                    date > toDate
-                ){
-
-                    return false;
-
-                }
-
-
-                return true;
-
-            }
-        );
-
-
-    relevantAttendance.forEach(
-        attendance => {
-
-            if(
-                !Array.isArray(
-                    attendance.records
-                )
-            ){
-
-                return;
-
-            }
-
-
-            attendance.records.forEach(
-                student => {
-
-                    if(
-                        !student.studentId
-                    ){
-
-                        return;
-
-                    }
-
-
-                    const existing =
-                        records.get(
-                            student.studentId
-                        ) || {
-
-                            studentId:
-                                student.studentId,
-
-                            studentName:
-                                student.studentName ||
-                                "Student",
-
-                            admissionNo:
-                                student.admissionNo ||
-                                "-",
-
-                            className:
-                                student.className ||
-                                cls,
-
-                            present:0,
-
-                            absent:0,
-
-                            leave:0,
-
-                            total:0
-
-                        };
-
-
-                    const status =
-                        normalizeStatus(
-                            student.status
-                        );
-
-
-                    if(
-                        status === "present"
-                    ){
-
-                        existing.present++;
-
-                    }else if(
-                        status === "absent"
-                    ){
-
-                        existing.absent++;
-
-                    }else if(
-                        status === "leave"
-                    ){
-
-                        existing.leave++;
-
-                    }
-
-
-                    existing.total++;
-
-
-                    records.set(
-                        student.studentId,
-                        existing
-                    );
-
-                }
-            );
-
-        }
-    );
-
-
-    let result =
-        [...records.values()];
-
-
-    if(search){
-
-        result =
-            result.filter(
-                student => {
-
-                    const text = [
-
-                        student.studentName,
-
-                        student.admissionNo
-
-                    ]
-                    .join(" ")
-                    .toLowerCase();
-
-
-                    return text.includes(
-                        search
-                    );
-
-                }
-            );
-
-    }
-
-
-    renderReport(
-        result
-    );
-
-}
-
-
-/* =========================================
-   RENDER REPORT
-========================================= */
-
-function renderReport(records){
-
-    const table =
-        document.getElementById(
-            "reportTable"
-        );
-
-
-    if(!records.length){
-
-        table.innerHTML = `
-
-            <tr>
-
-                <td
-                    colspan="8"
-                    class="empty"
-                >
-
-                    📊 इस selection के लिए
-                    attendance record नहीं मिला।
-
-                </td>
-
-            </tr>
-
-        `;
-
-        return;
-
-    }
-
-
-    records.sort(
-        (a,b) =>
-            a.studentName.localeCompare(
-                b.studentName
-            )
-    );
-
-
-    table.innerHTML =
-        records.map(
-            student => {
-
-                const percent =
-                    percentage(
-                        student.present,
-                        student.total
-                    );
-
-
-                return `
-
-                    <tr>
-
-                        <td>
-
-                            <strong>
-
-                                ${escapeHtml(
-                                    student.studentName
-                                )}
-
-                            </strong>
-
-                        </td>
-
-
-                        <td>
-
-                            ${escapeHtml(
-                                student.admissionNo
-                            )}
-
-                        </td>
-
-
-                        <td>
-
-                            Class
-                            ${escapeHtml(
-                                student.className
-                            )}
-
-                        </td>
-
-
-                        <td>
-
-                            <span class="badge present-badge">
-
-                                ${student.present}
-
-                            </span>
-
-                        </td>
-
-
-                        <td>
-
-                            <span class="badge absent-badge">
-
-                                ${student.absent}
-
-                            </span>
-
-                        </td>
-
-
-                        <td>
-
-                            <span class="badge leave-badge">
-
-                                ${student.leave}
-
-                            </span>
-
-                        </td>
-
-
-                        <td>
-
-                            ${student.total}
-
-                        </td>
-
-
-                        <td>
-
-                            <strong>
-
-                                ${percent}%
-
-                            </strong>
-
-
-                            <div class="progress">
-
-                                <div
-                                    class="progress-bar"
-                                    style="width:${percent}%"
-                                ></div>
-
-                            </div>
-
-                        </td>
-
-                    </tr>
-
-                `;
-
-            }
-        ).join("");
-
-}
-
-
-/* =========================================
-   GLOBAL SEARCH / FILTER
-========================================= */
-
-document
-.getElementById("studentSearch")
-.addEventListener(
-    "input",
-    () => {
-
-        if(classStudents.length){
-
-            renderAttendanceTable();
-
-        }
-
-    }
-);
-
-
-document
-.getElementById("attendanceFilter")
-.addEventListener(
-    "change",
-    () => {
-
-        if(classStudents.length){
-
-            renderAttendanceTable();
-
-        }
-
-    }
-);
-
-
-/* =========================================
-   STATS
-========================================= */
-
-function updateStats(){
-
-    let present = 0;
-
-    let absent = 0;
-
-    let leave = 0;
-
-
-    attendanceRecords.forEach(
-        record => {
-
-            /*
-             * Stats from all saved
-             * attendance records.
-             */
-
-            present +=
-                Number(
-                    record.present || 0
-                );
-
-
-            absent +=
-                Number(
-                    record.absent || 0
-                );
-
-
-            leave +=
-                Number(
-                    record.leave || 0
-                );
-
-        }
-    );
-
-
-    const total =
-        present +
-        absent +
-        leave;
-
-
-    document.getElementById(
-        "totalStudents"
-    ).textContent =
-        students.length;
-
-
-    document.getElementById(
-        "totalPresent"
-    ).textContent =
-        present;
-
-
-    document.getElementById(
-        "totalAbsent"
-    ).textContent =
-        absent;
-
-
-    document.getElementById(
-        "totalLeave"
-    ).textContent =
-        leave;
-
-
-    document.getElementById(
-        "attendancePercent"
-    ).textContent =
-        percentage(
-            present,
-            total
-        ) + "%";
-
-}
-
-
-/* =========================================
-   REFRESH
-========================================= */
-
-document
-.getElementById("refreshBtn")
-.addEventListener(
-    "click",
-    async () => {
-
-        await loadData();
-
-    }
-);
-
-
-/* =========================================
-   DASHBOARD
-========================================= */
-
-document
-.getElementById("dashboardBtn")
-.addEventListener(
-    "click",
-    () => {
-
-        window.location.href =
-            "./admin.html";
-
-    }
-);
-
-
-/* =========================================
-   HELPERS
-========================================= */
-
-function getField(
-    data,
-    fields
-){
-
-    if(!data){
-
-        return "";
-
-    }
-
-
-    for(
-        const field of fields
-    ){
-
-        if(
-            data[field] !== undefined &&
-            data[field] !== null &&
-            data[field] !== ""
-        ){
-
-            return data[field];
-
-        }
-
-    }
-
-
-    return "";
-
-}
-
-
-function normalizeStatus(
-    status
-){
-
-    const value =
-        String(
-            status || ""
-        )
-        .toLowerCase()
-        .trim();
-
-
-    if(
-        value === "p" ||
-        value === "present" ||
-        value === "true"
-    ){
-
-        return "present";
-
-    }
-
-
-    if(
-        value === "a" ||
-        value === "absent" ||
-        value === "false"
-    ){
-
-        return "absent";
-
-    }
-
-
-    if(
-        value === "l" ||
-        value === "leave"
-    ){
-
-        return "leave";
-
-    }
-
-
-    return "present";
-
-}
-
-
-function percentage(
-    value,
-    total
-){
-
-    if(!total){
-
-        return 0;
-
-    }
-
-
-    return Math.round(
-        (
-            Number(value || 0) /
-            Number(total || 1)
-        ) * 100
-    );
-
-}
-
-
-function compareClasses(
-    a,
-    b
-){
-
-    const A =
-        String(a || "");
-
-
-    const B =
-        String(b || "");
-
-
-    const nA =
-        parseInt(
-            A.replace(
-                /\D/g,
-                ""
-            )
-        );
-
-
-    const nB =
-        parseInt(
-            B.replace(
-                /\D/g,
-                ""
-            )
-        );
-
-
-    if(
-        !isNaN(nA) &&
-        !isNaN(nB)
-    ){
-
-        return nA - nB;
-
-    }
-
-
-    return A.localeCompare(
-        B,
-        undefined,
-        {
-            numeric:true
-        }
-    );
-
-}
-
-
-function compareStudents(
-    a,
-    b
-){
-
-    return studentName(a)
-        .localeCompare(
-            studentName(b),
-            undefined,
-            {
-                numeric:true
-            }
-        );
-
-}
-
-
-function statusBadge(
-    status
-){
-
-    if(status === "absent"){
-
-        return `
-            <span class="badge absent-badge">
-                ❌ Absent
-            </span>
-        `;
-
-    }
-
-
-    if(status === "leave"){
-
-        return `
-            <span class="badge leave-badge">
-                🟡 Leave
-            </span>
-        `;
-
-    }
-
-
-    return `
-        <span class="badge present-badge">
-            ✅ Present
-        </span>
-    `;
-
-}
-
-
-function escapeHtml(
-    value
-){
-
-    return String(
-        value ?? ""
+window.loadAllTeacherAttendance = function () {
+  const dateEl = $("teacherAttDate");
+  if (dateEl) dateEl.value = "";
+  const teacherEl = $("teacherFilter");
+  if (teacherEl) teacherEl.value = "";
+  renderTeacherAttendance();
+};
+
+window.openPhotoModal = function (recordId) {
+  const record = teacherAttendance.find((r) => String(r.id) === String(recordId));
+  if (!record) return;
+
+  const photo = getField(record, ["cameraPhoto"]) || "";
+  if (!photo) return;
+
+  const img = $("modalPhotoImg");
+  if (img) img.src = photo;
+
+  const modal = $("photoModal");
+  if (modal) modal.classList.add("show");
+};
+
+window.closePhotoModal = function () {
+  const modal = $("photoModal");
+  if (modal) modal.classList.remove("show");
+};
+
+// =====================================================
+// STUDENT ATTENDANCE (CLASS-WISE)
+// =====================================================
+
+function populateClasses() {
+  const select = $("studentClass");
+  if (!select) return;
+
+  const previous = select.value;
+  const classes = [
+    ...new Set(
+      students
+        .map((s) => getField(s, ["className", "class", "standard"]))
+        .filter(Boolean)
     )
-    .replaceAll(
-        "&",
-        "&amp;"
-    )
-    .replaceAll(
-        "<",
-        "&lt;"
-    )
-    .replaceAll(
-        ">",
-        "&gt;"
-    )
-    .replaceAll(
-        '"',
-        "&quot;"
-    )
-    .replaceAll(
-        "'",
-        "&#039;"
-    );
+  ].sort(compareClasses);
 
+  select.innerHTML = `<option value="">Select Class</option>`;
+  classes.forEach((cls) => {
+    const opt = document.createElement("option");
+    opt.value = cls;
+    opt.textContent = cls;
+    select.appendChild(opt);
+  });
+
+  if (previous && [...select.options].some((o) => o.value === previous)) {
+    select.value = previous;
+  }
 }
 
+window.loadClassAttendance = async function () {
+  const date = $("studentAttDate")?.value || "";
+  const cls = $("studentClass")?.value || "";
+  const section = $("studentSection")?.value || "";
 
-function showMessage(
-    text,
-    type
-){
+  if (!date) {
+    alert("Date select karein.");
+    return;
+  }
+  if (!cls) {
+    alert("Class select karein.");
+    return;
+  }
 
-    const message =
-        document.getElementById(
-            "message"
-        );
+  classStudents = students
+    .filter((s) => {
+      const sc = String(getField(s, ["className", "class", "standard"]) || "").trim();
+      const sec = String(getField(s, ["section", "sectionName"]) || "").trim();
 
+      if (sc !== cls) return false;
+      if (section) {
+        if (sec && sec !== section) return false;
+        if (!sec) return false;
+      }
+      return true;
+    })
+    .sort(compareStudents);
 
-    if(!message){
+  if (!classStudents.length) {
+    alert("Is class/section me koi student nahi mila.");
+    const card = $("studentAttCard");
+    if (card) card.style.display = "none";
+    return;
+  }
 
-        return;
+  studentAttMap = new Map();
+  classStudents.forEach((s) => studentAttMap.set(s.id, "present"));
 
+  // Find existing attendance for this class/date/section
+  existingDoc = null;
+
+  const candidates = studentAttendance.filter((att) => {
+    const attClass = String(getField(att, ["className", "class", "standard"]) || "");
+    const attDate = String(getField(att, ["date", "attendanceDate"]) || "").slice(0, 10);
+    const attSection = String(getField(att, ["section"]) || "").trim();
+    const attSession = String(getField(att, ["session"]) || "");
+
+    if (attClass !== cls) return false;
+    if (attDate !== date) return false;
+    if (attSession && attSession !== SESSION) return false;
+    if (section && attSection && attSection !== section) return false;
+
+    return true;
+  });
+
+  if (candidates.length) {
+    existingDoc = candidates[0];
+
+    if (Array.isArray(existingDoc.records)) {
+      existingDoc.records.forEach((r) => {
+        if (r.studentId && studentAttMap.has(r.studentId)) {
+          studentAttMap.set(r.studentId, normalizeStatus(r.status));
+        }
+      });
     }
+  }
 
+  const card = $("studentAttCard");
+  if (card) card.style.display = "block";
 
-    let className =
-        "info-message";
+  setText(
+    "studentAttTitle",
+    `Class ${cls}${section ? " - Section " + section : ""} (${date})`
+  );
 
+  setText(
+    "studentAttInfo",
+    existingDoc
+      ? "Existing attendance loaded - can update"
+      : "New attendance - not saved yet"
+  );
 
-    if(type === "success"){
+  renderStudentAttTable();
+};
 
-        className =
-            "success-message";
+function renderStudentAttTable() {
+  const tbody = $("studentAttBody");
+  if (!tbody) return;
 
-    }
+  if (!classStudents.length) {
+    tbody.innerHTML = `<tr><td colspan="6" class="empty">No students.</td></tr>`;
+    return;
+  }
 
+  tbody.innerHTML = classStudents
+    .map((s, idx) => {
+      const status = studentAttMap.get(s.id) || "present";
+      const name = getField(s, ["studentName", "name", "fullName"]) || "-";
+      const admission = getField(s, ["admissionNo", "admissionNumber", "admission"]) || "-";
+      const cls = getField(s, ["className", "class", "standard"]) || "-";
 
-    if(type === "error"){
+      return `
+<tr>
+  <td>${idx + 1}</td>
+  <td><strong>${escapeHTML(name)}</strong></td>
+  <td>${escapeHTML(admission)}</td>
+  <td>${escapeHTML(cls)}</td>
+  <td>
+    <div class="status-buttons">
+      <button type="button" class="status-btn ${status === "present" ? "active-present" : ""}" data-sid="${escapeHTML(s.id)}" data-status="present">Present</button>
+      <button type="button" class="status-btn ${status === "absent" ? "active-absent" : ""}" data-sid="${escapeHTML(s.id)}" data-status="absent">Absent</button>
+      <button type="button" class="status-btn ${status === "leave" ? "active-leave" : ""}" data-sid="${escapeHTML(s.id)}" data-status="leave">Leave</button>
+    </div>
+  </td>
+  <td>
+    <span class="badge ${status === "present" ? "present" : status === "absent" ? "absent" : "leave"}">
+      ${escapeHTML(status.toUpperCase())}
+    </span>
+  </td>
+</tr>`;
+    })
+    .join("");
 
-        className =
-            "error-message";
-
-    }
-
-
-    message.textContent =
-        text;
-
-
-    message.className =
-        "message " +
-        className;
-
-
-    message.style.display =
-        "block";
-
-
-    setTimeout(
-        () => {
-
-            message.style.display =
-                "none";
-
-        },
-        4500
-    );
-
+  tbody.querySelectorAll(".status-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const sid = btn.dataset.sid;
+      const status = btn.dataset.status;
+      if (studentAttMap.has(sid)) {
+        studentAttMap.set(sid, status);
+        renderStudentAttTable();
+      }
+    });
+  });
 }
+
+window.markAllStudents = function (status) {
+  if (!classStudents.length) return;
+  classStudents.forEach((s) => studentAttMap.set(s.id, status));
+  renderStudentAttTable();
+};
+
+window.saveStudentAttendance = async function () {
+  if (!classStudents.length) {
+    alert("Pehle class load karein.");
+    return;
+  }
+
+  const date = $("studentAttDate")?.value || "";
+  const cls = $("studentClass")?.value || "";
+  const section = $("studentSection")?.value || "";
+
+  const btn = $("saveStudentAttBtn");
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "Saving...";
+  }
+
+  try {
+    const records = classStudents.map((s) => ({
+      studentId: s.id,
+      studentName: getField(s, ["studentName", "name", "fullName"]) || "-",
+      admissionNo: getField(s, ["admissionNo", "admissionNumber", "admission"]) || "-",
+      className: getField(s, ["className", "class", "standard"]) || cls,
+      section: getField(s, ["section", "sectionName"]) || section || "",
+      status: studentAttMap.get(s.id) || "present"
+    }));
+
+    const present = records.filter((r) => r.status === "present").length;
+    const absent = records.filter((r) => r.status === "absent").length;
+    const leave = records.filter((r) => r.status === "leave").length;
+
+    const safeClass = String(cls).replace(/[^a-zA-Z0-9_-]/g, "_");
+    const safeSection = section
+      ? String(section).replace(/[^a-zA-Z0-9_-]/g, "_")
+      : "ALL";
+
+    const docId = `${SESSION}_${safeClass}_${safeSection}_${date}`;
+
+    const payload = {
+      className: cls,
+      section: section || "",
+      date,
+      session: SESSION,
+      records,
+      totalStudents: records.length,
+      present,
+      absent,
+      leave,
+      attendancePercent: records.length
+        ? Math.round((present / records.length) * 100)
+        : 0,
+      source: "admin",
+      updatedAt: serverTimestamp()
+    };
+
+    if (!existingDoc) {
+      payload.createdAt = serverTimestamp();
+    }
+
+    await setDoc(doc(db, "attendance", docId), payload, { merge: true });
+
+    // Update local cache
+    const foundIdx = studentAttendance.findIndex((a) => String(a.id) === String(docId));
+    if (foundIdx >= 0) {
+      studentAttendance[foundIdx] = { id: docId, ...payload };
+    } else {
+      studentAttendance.push({ id: docId, ...payload });
+    }
+    existingDoc = { id: docId, ...payload };
+
+    setText("studentAttInfo", "Saved just now");
+
+    alert(`Attendance saved. Present: ${present}, Absent: ${absent}, Leave: ${leave}`);
+  } catch (err) {
+    console.error("Save error:", err);
+    alert("Save error: " + err.message);
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "Update / Save Attendance";
+    }
+  }
+};
+
+// =====================================================
+// INIT
+// =====================================================
+
+document.addEventListener("DOMContentLoaded", () => {
+  initTabs();
+
+  const today = todayString();
+  const teacherDateEl = $("teacherAttDate");
+  if (teacherDateEl) teacherDateEl.value = today;
+
+  const studentDateEl = $("studentAttDate");
+  if (studentDateEl) studentDateEl.value = today;
+
+  // Teacher tab buttons
+  const tBtn = document.querySelector('[data-tab="teacherTab"]');
+  const sBtn = document.querySelector('[data-tab="studentTab"]');
+
+  if (tBtn) tBtn.addEventListener("click", () => loadAllData());
+  if (sBtn) sBtn.addEventListener("click", () => loadAllData());
+});
+
+// Auth check
+onAuthStateChanged(auth, async (user) => {
+  if (!user) {
+    // Uncomment below if you want login redirect
+    // window.location.replace("./login.html");
+    // return;
+  }
+  await loadAllData();
+});

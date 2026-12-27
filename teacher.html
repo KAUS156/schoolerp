@@ -1,1 +1,1282 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Teacher Portal</title><link rel="stylesheet" href="css/style.css"></head><body><div class="content"><div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h1>Teacher Portal</h1><button class="btn secondary" onclick="window.logout()">Logout</button></div><p class="muted">Mark daily attendance for students in Firestore.</p><div class="card"><div class="form-grid"><div class="field"><label>Date</label><input id="teacherAttendanceDate" type="date"></div><div class="field"><label>Class</label><input id="teacherClass" placeholder="Class 5"></div><div class="field"><label>Section</label><input id="teacherSection" placeholder="A"></div></div><br><button class="btn" id="teacherLoad">Load Students</button></div><div id="teacherAttendanceApp" style="margin-top:16px"></div></div></div><script type="module">import "./js/auth.js"; import "./js/firebase-attendance.js"; window.addEventListener("DOMContentLoaded",async()=>{await window.requireRole("teacher");const d=document.getElementById("teacherAttendanceDate");d.value=new Date().toISOString().slice(0,10);document.getElementById("teacherLoad").onclick=()=>window.HPSFirebaseAttendance.renderTeacher();});</script></body></html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Teacher Portal — HPS</title>
+
+<style>
+
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Inter','Segoe UI',Arial,sans-serif;}
+
+body{
+  background:#f1f5f9;
+  color:#172033;
+  min-height:100vh;
+}
+
+button{
+  border:0;
+  border-radius:8px;
+  padding:10px 16px;
+  font-weight:600;
+  cursor:pointer;
+  font-size:13px;
+  transition:.15s;
+}
+button:hover:not(:disabled){opacity:.9;}
+button:disabled{opacity:.55;cursor:not-allowed;}
+
+/* =========================
+   LOGIN
+========================= */
+
+.login-wrapper{
+  min-height:100vh;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:20px;
+  background:linear-gradient(135deg,#0f4c81,#2563eb);
+}
+
+.login-card{
+  background:white;
+  border-radius:18px;
+  padding:38px 34px;
+  width:100%;
+  max-width:420px;
+  box-shadow:0 20px 60px rgba(0,0,0,.25);
+}
+
+.login-card h1{
+  font-size:24px;
+  color:#0f4c81;
+  margin-bottom:6px;
+  text-align:center;
+}
+
+.login-card .subtitle{
+  text-align:center;
+  color:#64748b;
+  font-size:13px;
+  margin-bottom:24px;
+}
+
+.login-card input{
+  width:100%;
+  padding:12px 14px;
+  border:1.5px solid #d6deea;
+  border-radius:9px;
+  font-size:14px;
+  outline:none;
+  margin-bottom:12px;
+  transition:.15s;
+}
+
+.login-card input:focus{
+  border-color:#2563eb;
+  box-shadow:0 0 0 3px rgba(37,99,235,.12);
+}
+
+.login-card button[type="submit"]{
+  width:100%;
+  background:#2563eb;
+  color:white;
+  padding:13px;
+  font-size:14px;
+  margin-top:6px;
+}
+
+.login-card button[type="submit"]:hover:not(:disabled){background:#1e40af;}
+
+#loginMessage{
+  display:none;
+  margin-top:14px;
+  padding:11px 14px;
+  border-radius:8px;
+  font-size:13px;
+  font-weight:600;
+  text-align:center;
+}
+
+#loginMessage.show{display:block;}
+#loginMessage.error{background:#fee2e2;color:#991b1b;}
+#loginMessage.success{background:#dcfce7;color:#166534;}
+
+.login-hint{
+  margin-top:18px;
+  text-align:center;
+  font-size:11.5px;
+  color:#94a3b8;
+  line-height:1.5;
+}
+
+/* =========================
+   TOPBAR
+========================= */
+
+.topbar{
+  background:linear-gradient(135deg,#1e3a8a,#2563eb);
+  color:white;
+  padding:18px 26px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:15px;
+  flex-wrap:wrap;
+  box-shadow:0 4px 20px rgba(15,76,129,.25);
+}
+
+.topbar h1{font-size:22px;}
+.topbar p{font-size:13px;opacity:.9;margin-top:3px;}
+
+.topbar-actions{
+  display:flex;
+  gap:10px;
+  align-items:center;
+  flex-wrap:wrap;
+}
+
+.topbar-badge{
+  background:rgba(255,255,255,.15);
+  border:1px solid rgba(255,255,255,.25);
+  padding:7px 14px;
+  border-radius:8px;
+  font-size:12px;
+  font-weight:600;
+}
+
+.topbar-actions button{
+  background:rgba(255,255,255,.15);
+  color:white;
+  border:1px solid rgba(255,255,255,.25);
+}
+
+.topbar-actions button:hover:not(:disabled){
+  background:rgba(255,255,255,.25);
+}
+
+/* =========================
+   TABS
+========================= */
+
+.tabs{
+  background:white;
+  border-bottom:1px solid #e2e8f0;
+  padding:0 20px;
+  display:flex;
+  gap:2px;
+  overflow-x:auto;
+  position:sticky;
+  top:0;
+  z-index:50;
+  box-shadow:0 2px 10px rgba(0,0,0,.04);
+}
+
+.tab{
+  background:transparent;
+  color:#64748b;
+  border-bottom:3px solid transparent;
+  border-radius:0;
+  padding:15px 18px;
+  font-size:13px;
+  font-weight:600;
+  white-space:nowrap;
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+}
+
+.tab:hover{
+  color:#2563eb;
+  background:#f8fafc;
+}
+
+.tab.active{
+  color:#2563eb;
+  border-bottom-color:#2563eb;
+}
+
+/* =========================
+   PANELS
+========================= */
+
+.panel{
+  display:none;
+  max-width:1300px;
+  margin:0 auto;
+  padding:22px;
+}
+
+.panel.active{display:block;}
+
+.panel h2{
+  font-size:18px;
+  margin-bottom:6px;
+  color:#0f172a;
+}
+
+.panel .desc{
+  color:#64748b;
+  font-size:13px;
+  margin-bottom:18px;
+  line-height:1.5;
+}
+
+/* =========================
+   CARD
+========================= */
+
+.card{
+  background:white;
+  border-radius:14px;
+  box-shadow:0 4px 20px rgba(15,23,42,.06);
+  border:1px solid #e5eaf1;
+  margin-bottom:20px;
+  overflow:hidden;
+}
+
+.card-body{padding:20px;}
+
+.card-header{
+  padding:15px 20px;
+  border-bottom:1px solid #e5eaf1;
+  background:linear-gradient(90deg,#f8fafc,#ffffff);
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  flex-wrap:wrap;
+}
+
+.card-header h3{
+  font-size:15px;
+  color:#0f172a;
+}
+
+/* =========================
+   FORM
+========================= */
+
+.form-grid{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:14px;
+}
+
+.form-group label{
+  display:block;
+  font-size:11.5px;
+  font-weight:700;
+  color:#475569;
+  margin-bottom:6px;
+  text-transform:uppercase;
+  letter-spacing:.4px;
+}
+
+input,select,textarea{
+  width:100%;
+  padding:10px 12px;
+  border:1.5px solid #d6deea;
+  border-radius:8px;
+  outline:none;
+  background:white;
+  font-size:13.5px;
+  color:#172033;
+  transition:.15s;
+}
+
+input:focus,select:focus,textarea:focus{
+  border-color:#2563eb;
+  box-shadow:0 0 0 3px rgba(37,99,235,.12);
+}
+
+textarea{min-height:80px;resize:vertical;}
+
+.form-full{grid-column:1/-1;}
+
+/* =========================
+   MESSAGES
+========================= */
+
+.message{
+  display:none;
+  padding:12px 16px;
+  border-radius:9px;
+  margin-bottom:16px;
+  font-weight:600;
+  font-size:13px;
+}
+
+.message.show{display:block;}
+.message.success{background:#dcfce7;color:#166534;}
+.message.error{background:#fee2e2;color:#991b1b;}
+.message.info{background:#dbeafe;color:#1e40af;}
+
+/* =========================
+   GPS / CAMERA
+========================= */
+
+.gps-box{
+  background:#f8fafc;
+  border:1px solid #e2e8f0;
+  border-radius:10px;
+  padding:16px;
+  margin-bottom:16px;
+}
+
+.gps-status{
+  font-weight:700;
+  font-size:13px;
+  margin-bottom:12px;
+}
+
+.status-ok{color:#15803d;}
+.status-bad{color:#dc2626;}
+
+.gps-grid{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:12px;
+  font-size:12px;
+  color:#475569;
+}
+
+.gps-grid strong{
+  display:block;
+  color:#0f172a;
+  font-size:13.5px;
+  margin-top:2px;
+}
+
+.camera-box{
+  background:#f8fafc;
+  border:1px solid #e2e8f0;
+  border-radius:10px;
+  padding:16px;
+  margin-bottom:16px;
+}
+
+#camera{
+  width:100%;
+  max-width:420px;
+  border-radius:10px;
+  background:#000;
+  display:block;
+  margin-bottom:10px;
+}
+
+#capturedImage{
+  display:none;
+  width:100%;
+  max-width:280px;
+  border-radius:10px;
+  border:2px solid #16a34a;
+  margin-bottom:10px;
+}
+
+.camera-status{
+  font-size:12.5px;
+  font-weight:600;
+  margin-bottom:10px;
+}
+
+/* =========================
+   ATTENDANCE TABLE
+========================= */
+
+.controls{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:12px;
+  margin-bottom:16px;
+}
+
+.toolbar{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  padding:14px 16px;
+  background:#f8fafc;
+  border:1px solid #e2e8f0;
+  border-radius:10px;
+  margin-bottom:16px;
+  flex-wrap:wrap;
+}
+
+.toolbar-info{
+  font-size:12.5px;
+  color:#64748b;
+  font-weight:600;
+}
+
+.toolbar-info strong{
+  color:#2563eb;
+  margin-left:4px;
+}
+
+.table-wrap{
+  overflow-x:auto;
+  border:1px solid #e2e8f0;
+  border-radius:10px;
+}
+
+table{
+  width:100%;
+  border-collapse:collapse;
+  min-width:700px;
+}
+
+th{
+  background:#f1f5f9;
+  color:#475569;
+  font-size:11px;
+  text-align:left;
+  padding:11px 14px;
+  font-weight:800;
+  text-transform:uppercase;
+  letter-spacing:.4px;
+  white-space:nowrap;
+}
+
+td{
+  padding:11px 14px;
+  border-top:1px solid #edf1f6;
+  font-size:12.5px;
+  vertical-align:middle;
+}
+
+tr:hover{background:#f8fbff;}
+
+.student-name{
+  font-weight:700;
+  color:#0f172a;
+}
+
+.small-text{
+  font-size:11px;
+  color:#94a3b8;
+  margin-top:2px;
+}
+
+.status-buttons{
+  display:flex;
+  gap:5px;
+  flex-wrap:wrap;
+}
+
+.status-btn{
+  padding:6px 10px;
+  border:1.5px solid #d6deea;
+  background:white;
+  color:#475569;
+  font-size:11px;
+  border-radius:6px;
+  font-weight:600;
+  white-space:nowrap;
+}
+
+.status-btn.active-present{
+  background:#16a34a;
+  border-color:#16a34a;
+  color:white;
+}
+
+.status-btn.active-absent{
+  background:#dc2626;
+  border-color:#dc2626;
+  color:white;
+}
+
+.status-btn.active-leave{
+  background:#f59e0b;
+  border-color:#f59e0b;
+  color:white;
+}
+
+.badge{
+  display:inline-block;
+  padding:4px 9px;
+  border-radius:20px;
+  font-size:11px;
+  font-weight:700;
+  white-space:nowrap;
+}
+
+.badge.present{background:#d1fae5;color:#065f46;}
+.badge.absent{background:#fee2e2;color:#991b1b;}
+.badge.leave{background:#fef3c7;color:#92400e;}
+
+.empty{
+  text-align:center;
+  padding:40px 20px;
+  color:#94a3b8;
+  font-size:13.5px;
+}
+
+/* =========================
+   HOMEWORK LIST
+========================= */
+
+.hw-list{
+  display:grid;
+  gap:12px;
+  margin-top:16px;
+}
+
+.hw-item{
+  background:#f8fafc;
+  border:1px solid #e2e8f0;
+  border-radius:10px;
+  padding:15px;
+}
+
+.hw-head{
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-start;
+  gap:10px;
+  margin-bottom:8px;
+  flex-wrap:wrap;
+}
+
+.hw-title{
+  font-weight:700;
+  font-size:14px;
+  color:#0f172a;
+}
+
+.hw-meta{
+  font-size:11.5px;
+  color:#64748b;
+  margin-top:3px;
+}
+
+.hw-desc{
+  font-size:13px;
+  color:#334155;
+  line-height:1.5;
+  margin-bottom:10px;
+}
+
+.hw-photo{
+  max-width:200px;
+  border-radius:8px;
+  border:1px solid #cbd5e1;
+  margin-top:8px;
+}
+
+.hw-delete{
+  background:#fee2e2;
+  color:#dc2626;
+  padding:5px 10px;
+  font-size:11px;
+}
+
+/* =========================
+   DUES SUMMARY
+========================= */
+
+.dues-summary{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:12px;
+  margin-bottom:16px;
+}
+
+.dues-stat{
+  background:white;
+  border:1px solid #e2e8f0;
+  border-radius:10px;
+  padding:15px;
+  box-shadow:0 2px 10px rgba(0,0,0,.04);
+}
+
+.dues-stat small{
+  display:block;
+  font-size:11px;
+  color:#64748b;
+  text-transform:uppercase;
+  font-weight:700;
+  letter-spacing:.4px;
+  margin-bottom:5px;
+}
+
+.dues-stat strong{
+  font-size:20px;
+  color:#0f172a;
+}
+
+.dues-stat.danger strong{color:#dc2626;}
+.dues-stat.success strong{color:#16a34a;}
+
+.paid-text{color:#16a34a;font-weight:600;}
+.due-text{color:#dc2626;font-weight:600;}
+
+/* =========================
+   RESPONSIVE
+========================= */
+
+@media(max-width:900px){
+  .form-grid{grid-template-columns:1fr 1fr;}
+  .controls{grid-template-columns:1fr 1fr;}
+  .dues-summary{grid-template-columns:1fr 1fr;}
+  .gps-grid{grid-template-columns:1fr 1fr;}
+}
+
+@media(max-width:600px){
+  .form-grid,.controls,.dues-summary,.gps-grid{grid-template-columns:1fr;}
+  .panel{padding:14px;}
+  .topbar{padding:14px 18px;}
+  .topbar h1{font-size:18px;}
+}
+
+</style>
+</head>
+
+<body>
+
+
+<!-- =========================
+     LOGIN
+========================= -->
+
+<div id="loginSection" class="login-wrapper">
+
+  <div class="login-card">
+
+    <h1>👨‍🏫 Teacher Portal</h1>
+
+    <p class="subtitle">
+      Himalayan Public School
+    </p>
+
+    <form id="loginForm">
+
+      <input
+        id="loginId"
+        placeholder="Teacher ID / Email"
+        autocomplete="username"
+        required
+      >
+
+      <input
+        id="loginPassword"
+        type="password"
+        placeholder="Password"
+        autocomplete="current-password"
+        required
+      >
+
+      <button type="submit" id="loginBtn">
+        🔐 Login
+      </button>
+
+    </form>
+
+    <div id="loginMessage"></div>
+
+    <p class="login-hint">
+      Default credentials:<br>
+      <b>teacher01</b> / <b>Teacher@123</b>
+    </p>
+
+  </div>
+
+</div>
+
+
+<!-- =========================
+     MAIN PORTAL
+========================= -->
+
+<div id="mainSection" style="display:none">
+
+  <header class="topbar">
+
+    <div>
+      <h1>👨‍🏫 Teacher Portal</h1>
+      <p id="teacherDisplayName">Welcome</p>
+    </div>
+
+    <div class="topbar-actions">
+
+      <span class="topbar-badge" id="teacherClassBadge" style="display:none;"></span>
+
+      <button type="button" id="logoutBtn">
+        🚪 Logout
+      </button>
+
+    </div>
+
+  </header>
+
+
+  <!-- TABS -->
+
+  <nav class="tabs">
+
+    <button class="tab active" data-tab="selfTab">
+      📍 My Attendance
+    </button>
+
+    <button class="tab" data-tab="studentTab">
+      👨‍🎓 Student Attendance
+    </button>
+
+    <button class="tab" data-tab="homeworkTab">
+      📚 Homework
+    </button>
+
+    <button class="tab" data-tab="duesTab">
+      💰 Class Dues
+    </button>
+
+  </nav>
+
+
+  <!-- =========================
+       TAB 1: MY ATTENDANCE
+  ========================= -->
+
+  <section id="selfTab" class="panel active">
+
+    <h2>📍 My Attendance</h2>
+
+    <p class="desc">
+      आज की attendance mark करने के लिए GPS verify करें और
+      live camera से photo capture करें।
+      (केवल school radius के अंदर allowed)
+    </p>
+
+    <div id="attendanceMessage" class="message"></div>
+
+
+    <div class="card">
+
+      <div class="card-header">
+        <h3>🕒 Today's Status</h3>
+        <span id="currentDate" style="font-size:12.5px;color:#64748b;"></span>
+      </div>
+
+      <div class="card-body">
+
+        <div class="toolbar" style="margin-bottom:0;">
+
+          <div class="toolbar-info">
+            Current Time:
+            <strong id="currentTime">--:--:--</strong>
+          </div>
+
+          <div class="toolbar-info">
+            Today's Status:
+            <strong id="todayStatus" style="color:#dc2626;">
+              Not Marked
+            </strong>
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+
+
+    <!-- GPS -->
+
+    <div class="card">
+
+      <div class="card-header">
+        <h3>📡 GPS Verification</h3>
+      </div>
+
+      <div class="card-body">
+
+        <div class="gps-box">
+
+          <div class="gps-status" id="gpsStatus">
+            GPS not checked yet
+          </div>
+
+          <div class="gps-grid">
+
+            <div>
+              Your Latitude
+              <strong id="userLatitude">-</strong>
+            </div>
+
+            <div>
+              Your Longitude
+              <strong id="userLongitude">-</strong>
+            </div>
+
+            <div>
+              Distance from School
+              <strong id="distanceFromSchool">-</strong>
+            </div>
+
+          </div>
+
+        </div>
+
+        <button type="button" class="btn-primary"
+                style="background:#2563eb;color:white;"
+                onclick="checkGPS()">
+          📡 Verify My GPS Location
+        </button>
+
+      </div>
+
+    </div>
+
+
+    <!-- CAMERA -->
+
+    <div class="card">
+
+      <div class="card-header">
+        <h3>📷 Live Photo</h3>
+      </div>
+
+      <div class="card-body">
+
+        <div class="camera-box">
+
+          <div class="camera-status" id="cameraStatus">
+            Camera is off
+          </div>
+
+          <video id="camera" autoplay playsinline></video>
+
+          <img id="capturedImage" alt="Captured">
+
+          <canvas id="photoCanvas" style="display:none;"></canvas>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+
+            <button type="button"
+                    style="background:#2563eb;color:white;"
+                    onclick="startCamera()">
+              📷 Start Camera
+            </button>
+
+            <button type="button"
+                    style="background:#16a34a;color:white;"
+                    onclick="capturePhoto()">
+              📸 Capture Photo
+            </button>
+
+            <button type="button"
+                    style="background:#f59e0b;color:#111827;"
+                    onclick="retakePhoto()">
+              🔄 Retake
+            </button>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+
+
+    <button type="button"
+            id="markAttendanceBtn"
+            style="width:100%;padding:15px;font-size:15px;
+                   background:#16a34a;color:white;"
+            onclick="markAttendance()">
+      ✅ Mark My Attendance
+    </button>
+
+  </section>
+
+
+  <!-- =========================
+       TAB 2: STUDENT ATTENDANCE
+  ========================= -->
+
+  <section id="studentTab" class="panel">
+
+    <h2>👨‍🎓 Student Attendance</h2>
+
+    <p class="desc">
+      Class और Section चुनें, students load करें, फिर हर student
+      का status mark करके save करें।
+    </p>
+
+    <div id="studentAttMessage" class="message"></div>
+
+
+    <div class="card">
+
+      <div class="card-body">
+
+        <div class="controls">
+
+          <div class="form-group">
+            <label>Date</label>
+            <input type="date" id="studentAttDate">
+          </div>
+
+          <div class="form-group">
+            <label>Class</label>
+            <select id="studentAttClass">
+              <option value="">Select Class</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Section</label>
+            <select id="studentAttSection">
+              <option value="">All Sections</option>
+              <option>A</option>
+              <option>B</option>
+              <option>C</option>
+              <option>D</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>&nbsp;</label>
+            <button type="button"
+                    id="studentAttLoadBtn"
+                    style="width:100%;background:#2563eb;color:white;">
+              📋 Load Students
+            </button>
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+
+
+    <div class="card" id="studentAttCard" style="display:none;">
+
+      <div class="card-header">
+        <h3 id="studentAttTitle">Students</h3>
+        <span id="studentAttSaved" style="font-size:12px;color:#64748b;"></span>
+      </div>
+
+      <div class="card-body">
+
+        <div class="toolbar">
+
+          <div class="toolbar-info">
+            Total: <strong id="studentAttCount">0</strong>
+            &nbsp;|&nbsp;
+            Present: <strong id="studentAttPresent" style="color:#16a34a;">0</strong>
+            &nbsp;|&nbsp;
+            Absent: <strong id="studentAttAbsent" style="color:#dc2626;">0</strong>
+            &nbsp;|&nbsp;
+            Leave: <strong id="studentAttLeave" style="color:#f59e0b;">0</strong>
+          </div>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+
+            <button type="button"
+                    style="background:#16a34a;color:white;"
+                    onclick="markAllStudents('present')">
+              ✅ All Present
+            </button>
+
+            <button type="button"
+                    style="background:#dc2626;color:white;"
+                    onclick="markAllStudents('absent')">
+              ❌ All Absent
+            </button>
+
+          </div>
+
+        </div>
+
+        <div class="table-wrap">
+
+          <table>
+
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Student</th>
+                <th>Admission</th>
+                <th>Roll</th>
+                <th>Class</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+
+            <tbody id="studentAttBody">
+              <tr>
+                <td colspan="6" class="empty">
+                  Class load करें।
+                </td>
+              </tr>
+            </tbody>
+
+          </table>
+
+        </div>
+
+        <div style="margin-top:16px;">
+
+          <button type="button"
+                  id="studentAttSaveBtn"
+                  style="width:100%;padding:14px;font-size:14px;
+                         background:#16a34a;color:white;">
+            💾 Save Attendance
+          </button>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  </section>
+
+
+  <!-- =========================
+       TAB 3: HOMEWORK
+  ========================= -->
+
+  <section id="homeworkTab" class="panel">
+
+    <h2>📚 Homework</h2>
+
+    <p class="desc">
+      Class के लिए homework या assignment upload करें।
+      Students अपने portal से देख सकते हैं।
+    </p>
+
+    <div id="hwMessage" class="message"></div>
+
+
+    <div class="card">
+
+      <div class="card-header">
+        <h3>➕ New Homework</h3>
+      </div>
+
+      <div class="card-body">
+
+        <div class="form-grid">
+
+          <div class="form-group">
+            <label>Class *</label>
+            <select id="hwClass" required>
+              <option value="">Select Class</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Section</label>
+            <select id="hwSection">
+              <option value="">All Sections</option>
+              <option>A</option>
+              <option>B</option>
+              <option>C</option>
+              <option>D</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Subject *</label>
+            <input id="hwSubject" placeholder="Mathematics" required>
+          </div>
+
+          <div class="form-group form-full">
+            <label>Title *</label>
+            <input id="hwTitle" placeholder="Chapter 5 — Fractions" required>
+          </div>
+
+          <div class="form-group form-full">
+            <label>Description</label>
+            <textarea id="hwDescription"
+                      placeholder="Homework details..."></textarea>
+          </div>
+
+          <div class="form-group form-full">
+            <label>Attach Photo (optional)</label>
+            <input type="file" id="hwPhoto" accept="image/*">
+            <div id="hwPhotoPreview"
+                 style="margin-top:10px;font-size:11.5px;color:#94a3b8;">
+              No photo
+            </div>
+          </div>
+
+        </div>
+
+        <div style="margin-top:16px;">
+
+          <button type="button"
+                  id="hwSaveBtn"
+                  style="width:100%;padding:14px;font-size:14px;
+                         background:#2563eb;color:white;">
+            💾 Save Homework
+          </button>
+
+        </div>
+
+      </div>
+
+    </div>
+
+
+    <div class="card">
+
+      <div class="card-header">
+        <h3>📋 Recent Homework</h3>
+        <button type="button"
+                style="background:#e2e8f0;color:#334155;"
+                onclick="loadHomeworkList()">
+          🔄 Refresh
+        </button>
+      </div>
+
+      <div class="card-body">
+
+        <div id="hwList" class="hw-list">
+          <div class="empty">
+            Loading homework...
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+  </section>
+
+
+  <!-- =========================
+       TAB 4: CLASS DUES
+  ========================= -->
+
+  <section id="duesTab" class="panel">
+
+    <h2>💰 Class Dues</h2>
+
+    <p class="desc">
+      Class और Section का fee due summary देखें।
+    </p>
+
+    <div id="duesMessage" class="message"></div>
+
+
+    <div class="card">
+
+      <div class="card-body">
+
+        <div class="controls">
+
+          <div class="form-group">
+            <label>Class</label>
+            <select id="duesClass">
+              <option value="">Select Class</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Section</label>
+            <select id="duesSection">
+              <option value="">All Sections</option>
+              <option>A</option>
+              <option>B</option>
+              <option>C</option>
+              <option>D</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>&nbsp;</label>
+            <button type="button"
+                    id="duesLoadBtn"
+                    style="width:100%;background:#2563eb;color:white;">
+              🔎 Load Dues
+            </button>
+          </div>
+
+          <div class="form-group">
+            <label>&nbsp;</label>
+            <button type="button"
+                    style="width:100%;background:#16a34a;color:white;"
+                    onclick="window.print()">
+              🖨️ Print
+            </button>
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+
+
+    <div id="duesSummaryWrap" style="display:none;">
+
+      <div class="dues-summary">
+
+        <div class="dues-stat">
+          <small>Total Students</small>
+          <strong id="duesTotalStudents">0</strong>
+        </div>
+
+        <div class="dues-stat success">
+          <small>Total Collected</small>
+          <strong id="duesTotalPaid">₹0</strong>
+        </div>
+
+        <div class="dues-stat danger">
+          <small>Total Due</small>
+          <strong id="duesTotalDue">₹0</strong>
+        </div>
+
+        <div class="dues-stat">
+          <small>Students with Due</small>
+          <strong id="duesStudentCount">0</strong>
+        </div>
+
+      </div>
+
+
+      <div class="card">
+
+        <div class="table-wrap">
+
+          <table>
+
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Student</th>
+                <th>Admission</th>
+                <th>Class</th>
+                <th>Total Fee</th>
+                <th>Paid</th>
+                <th>Due</th>
+              </tr>
+            </thead>
+
+            <tbody id="duesBody"></tbody>
+
+          </table>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  </section>
+
+</div>
+
+
+<script type="module" src="./js/teacher-attendance.js"></script>
+
+</body>
+</html>

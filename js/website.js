@@ -1,1913 +1,606 @@
-import {
-    db,
-    auth
-} from "../firebase.js";
+/*
+==========================================================
+HIMALAYAN PUBLIC SCHOOL - PREMIUM CERTIFICATE GENERATOR
+Bonafide | TC | Character Certificate
+Logo Top | Watermark | Royal Border | No emoji
+==========================================================
+*/
+
+import { db, auth } from "../firebase.js";
+
+import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
 
 import {
-    collection,
-    doc,
-    getDoc,
-    getDocs,
-    addDoc,
-    setDoc,
-    updateDoc,
-    deleteDoc,
-    serverTimestamp
+  collection,
+  getDocs
 } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
 
+const SESSION = "2026-27";
+const SCHOOL_NAME = "HIMALAYAN PUBLIC SCHOOL";
+const SCHOOL_ADDRESS = "Chakia, East Champaran, Bihar";
+const SCHOOL_AFFIL = "Affiliated to CBSE | School Code: HPS-2026";
+
+// Built-in premium crest logo (SVG data URI)
+const DEFAULT_LOGO =
+  "data:image/svg+xml;utf8," +
+  encodeURIComponent(`
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+    <defs>
+      <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#0b2d5c"/>
+        <stop offset="100%" stop-color="#1d4ed8"/>
+      </linearGradient>
+      <linearGradient id="g2" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#f5d77a"/>
+        <stop offset="100%" stop-color="#c9a227"/>
+      </linearGradient>
+    </defs>
+    <circle cx="100" cy="100" r="92" fill="url(#g1)" stroke="url(#g2)" stroke-width="6"/>
+    <circle cx="100" cy="100" r="80" fill="none" stroke="#f5d77a" stroke-width="2" stroke-dasharray="4 4"/>
+    <path d="M55 120 L100 60 L145 120 Z" fill="url(#g2)"/>
+    <rect x="72" y="120" width="56" height="12" fill="#f5d77a"/>
+    <rect x="80" y="136" width="40" height="8" fill="#ffffff" opacity="0.85"/>
+    <circle cx="100" cy="100" r="10" fill="#ffffff" opacity="0.9"/>
+    <text x="100" y="172" text-anchor="middle" fill="#f5d77a" font-family="Georgia,serif" font-size="15" font-weight="bold">HPS</text>
+  </svg>
+  `);
+
+let students = [];
+let filtered = [];
+let schoolLogo = DEFAULT_LOGO;
 
 // =====================================================
-// GLOBAL
+// SAFE HELPERS
 // =====================================================
 
-let notices = [];
-let announcements = [];
-let events = [];
-let gallery = [];
-
-
-// =====================================================
-// HELPERS
-// =====================================================
-
-const $ = id => document.getElementById(id);
-
-
-function escapeHTML(value){
-
-    return String(value ?? "")
-        .replaceAll("&","&amp;")
-        .replaceAll("<","&lt;")
-        .replaceAll(">","&gt;")
-        .replaceAll('"',"&quot;")
-        .replaceAll("'","&#039;");
-
+function $(id) {
+  return document.getElementById(id);
 }
 
-
-function showStatus(message,type="success"){
-
-    const el = $("status");
-
-    if(!el) return;
-
-    el.textContent = message;
-
-    el.className =
-        "status show " + type;
-
-    setTimeout(() => {
-
-        el.className = "status";
-
-    },4000);
-
+function setText(id, value) {
+  const el = $(id);
+  if (el) el.textContent = value;
 }
 
-
-function boolValue(value){
-
-    return value === true ||
-           value === "true";
-
+function escapeHTML(v) {
+  return String(v ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
 }
 
-
-function statusBadge(value){
-
-    if(boolValue(value)){
-
-        return `
-            <span class="badge green">
-                Published
-            </span>
-        `;
-
+function getField(data, fields) {
+  if (!data) return "";
+  for (const f of fields) {
+    if (data[f] !== undefined && data[f] !== null && data[f] !== "") {
+      return data[f];
     }
-
-    return `
-        <span class="badge orange">
-            Draft
-        </span>
-    `;
-
+  }
+  return "";
 }
 
-
-function today(){
-
-    return new Date()
-        .toISOString()
-        .split("T")[0];
-
+function studentName(s) {
+  return getField(s, ["studentName", "name", "fullName", "student_name"]) || "Unnamed Student";
 }
 
-
-// =====================================================
-// AUTH
-// =====================================================
-
-auth.onAuthStateChanged(async user => {
-
-    if(!user){
-
-        showStatus(
-            "Please login first.",
-            "error"
-        );
-
-        return;
-
-    }
-
-    await loadAll();
-
-});
-
-
-// =====================================================
-// LOAD ALL
-// =====================================================
-
-async function loadAll(){
-
-    try{
-
-        await Promise.all([
-
-            loadSchoolInfo(),
-
-            loadNotices(),
-
-            loadAnnouncements(),
-
-            loadEvents(),
-
-            loadGallery(),
-
-            loadContact()
-
-        ]);
-
-    }catch(error){
-
-        console.error(error);
-
-        showStatus(
-            "Website CMS loading error: " +
-            error.message,
-            "error"
-        );
-
-    }
-
+function studentFather(s) {
+  return getField(s, ["fatherName", "father", "fathersName", "guardianName", "guardian"]) || "-";
 }
 
-
-// =====================================================
-// TABS
-// =====================================================
-
-document
-.querySelectorAll(".tabs button")
-.forEach(button => {
-
-    button.addEventListener(
-        "click",
-        () => {
-
-            document
-            .querySelectorAll(".tabs button")
-            .forEach(x =>
-                x.classList.remove("active")
-            );
-
-            document
-            .querySelectorAll(".section")
-            .forEach(x =>
-                x.classList.remove("active")
-            );
-
-            button.classList.add("active");
-
-            const id =
-                button.dataset.tab;
-
-            $(id).classList.add("active");
-
-            if(id === "preview"){
-
-                loadWebsitePreview();
-
-            }
-
-        }
-    );
-
-});
-
-
-// =====================================================
-// SCHOOL INFORMATION
-// =====================================================
-
-async function loadSchoolInfo(){
-
-    try{
-
-        const ref =
-            doc(
-                db,
-                "website_settings",
-                "school"
-            );
-
-        const snap =
-            await getDoc(ref);
-
-
-        if(!snap.exists()){
-
-            return;
-
-        }
-
-
-        const d = snap.data();
-
-
-        $("schoolName").value =
-            d.schoolName || "Himalayan Public School";
-
-        $("schoolCode").value =
-            d.schoolCode || "";
-
-        $("affiliation").value =
-            d.affiliation || "";
-
-        $("affiliationNo").value =
-            d.affiliationNo || "";
-
-        $("schoolNo").value =
-            d.schoolNo || "";
-
-        $("schoolSession").value =
-            d.session || "2026-27";
-
-        $("principalName").value =
-            d.principalName || "";
-
-        $("schoolPhone").value =
-            d.phone || "";
-
-        $("schoolEmail").value =
-            d.email || "";
-
-        $("schoolWebsite").value =
-            d.website || "";
-
-        $("schoolAddress").value =
-            d.address || "";
-
-        $("schoolAbout").value =
-            d.about || "";
-
-        $("schoolLogo").value =
-            d.logo || "";
-
-        $("schoolPublished").value =
-            String(
-                boolValue(d.published)
-            );
-
-    }catch(error){
-
-        console.error(
-            "School load:",
-            error
-        );
-
-    }
-
+function studentMother(s) {
+  return getField(s, ["motherName", "mother", "mothersName"]) || "-";
 }
 
-
-$("schoolForm")
-.addEventListener("submit",async e => {
-
-    e.preventDefault();
-
-
-    try{
-
-        await setDoc(
-
-            doc(
-                db,
-                "website_settings",
-                "school"
-            ),
-
-            {
-
-                schoolName:
-                    $("schoolName").value.trim(),
-
-                schoolCode:
-                    $("schoolCode").value.trim(),
-
-                affiliation:
-                    $("affiliation").value.trim(),
-
-                affiliationNo:
-                    $("affiliationNo").value.trim(),
-
-                schoolNo:
-                    $("schoolNo").value.trim(),
-
-                session:
-                    $("schoolSession").value.trim(),
-
-                principalName:
-                    $("principalName").value.trim(),
-
-                phone:
-                    $("schoolPhone").value.trim(),
-
-                email:
-                    $("schoolEmail").value.trim(),
-
-                website:
-                    $("schoolWebsite").value.trim(),
-
-                address:
-                    $("schoolAddress").value.trim(),
-
-                about:
-                    $("schoolAbout").value.trim(),
-
-                logo:
-                    $("schoolLogo").value.trim(),
-
-                published:
-                    $("schoolPublished").value === "true",
-
-                updatedAt:
-                    serverTimestamp()
-
-            },
-
-            {merge:true}
-
-        );
-
-
-        showStatus(
-            "School information saved successfully."
-        );
-
-
-    }catch(error){
-
-        console.error(error);
-
-        showStatus(
-            "Save error: " + error.message,
-            "error"
-        );
-
-    }
-
-});
-
-
-// =====================================================
-// NOTICES
-// =====================================================
-
-async function loadNotices(){
-
-    const snap =
-        await getDocs(
-            collection(
-                db,
-                "website_notices"
-            )
-        );
-
-
-    notices =
-        snap.docs.map(d => ({
-
-            id:d.id,
-            ...d.data()
-
-        }));
-
-
-    notices.sort((a,b) =>
-        String(b.date || "")
-        .localeCompare(
-            String(a.date || "")
-        )
-    );
-
-
-    renderNotices();
-
+function admissionNo(s) {
+  return String(
+    getField(s, ["admissionNo", "admissionNumber", "admission_no", "admission"]) || "-"
+  ).trim();
 }
 
-
-function renderNotices(){
-
-    const tbody =
-        $("noticeTable");
-
-
-    const search =
-        (
-            $("noticeSearch")?.value ||
-            ""
-        )
-        .toLowerCase();
-
-
-    const list =
-        notices.filter(n => {
-
-            const text = [
-
-                n.title,
-                n.content,
-                n.category
-
-            ].join(" ").toLowerCase();
-
-
-            return text.includes(search);
-
-        });
-
-
-    if(!list.length){
-
-        tbody.innerHTML = `
-
-            <tr>
-                <td colspan="5"
-                    class="empty">
-                    No notices found.
-                </td>
-            </tr>
-
-        `;
-
-        return;
-
-    }
-
-
-    tbody.innerHTML =
-        list.map(n => `
-
-            <tr>
-
-                <td>
-                    <strong>
-                        ${escapeHTML(n.title)}
-                    </strong>
-                </td>
-
-                <td>
-                    ${escapeHTML(n.date)}
-                </td>
-
-                <td>
-                    ${escapeHTML(n.category)}
-                </td>
-
-                <td>
-                    ${statusBadge(n.published)}
-                </td>
-
-                <td>
-
-                    <button
-                        class="warning"
-                        onclick="editNotice('${n.id}')">
-                        Edit
-                    </button>
-
-                    <button
-                        class="danger"
-                        onclick="deleteNotice('${n.id}')">
-                        Delete
-                    </button>
-
-                </td>
-
-            </tr>
-
-        `).join("");
-
+function studentClass(s) {
+  return String(
+    getField(s, ["className", "class", "standard", "admissionClass"]) || ""
+  ).trim();
 }
 
+function studentSection(s) {
+  return String(getField(s, ["section", "sectionName"]) || "").trim();
+}
 
-$("noticeSearch")
-.addEventListener(
-    "input",
-    renderNotices
-);
+function studentDob(s) {
+  return getField(s, ["dob", "dateOfBirth", "birthDate"]) || "-";
+}
 
+function studentAddress(s) {
+  return getField(s, ["address", "village", "city", "permanentAddress"]) || "-";
+}
 
-$("noticeForm")
-.addEventListener("submit",async e => {
+function studentCategory(s) {
+  return getField(s, ["category", "caste", "religion"]) || "-";
+}
 
-    e.preventDefault();
+function admissionDate(s) {
+  const v = getField(s, ["admissionDate", "dateOfAdmission", "createdAt"]);
+  return formatDate(v);
+}
 
-
-    try{
-
-        const id =
-            $("noticeId").value;
-
-
-        const data = {
-
-            title:
-                $("noticeTitle").value.trim(),
-
-            date:
-                $("noticeDate").value,
-
-            category:
-                $("noticeCategory").value,
-
-            content:
-                $("noticeContent").value.trim(),
-
-            published:
-                $("noticePublished").value === "true",
-
-            updatedAt:
-                serverTimestamp()
-
-        };
-
-
-        if(id){
-
-            await updateDoc(
-                doc(
-                    db,
-                    "website_notices",
-                    id
-                ),
-                data
-            );
-
-            showStatus(
-                "Notice updated successfully."
-            );
-
-        }else{
-
-            await addDoc(
-                collection(
-                    db,
-                    "website_notices"
-                ),
-                {
-
-                    ...data,
-
-                    createdAt:
-                        serverTimestamp()
-
-                }
-            );
-
-            showStatus(
-                "Notice added successfully."
-            );
-
-        }
-
-
-        resetNoticeForm();
-
-        await loadNotices();
-
-    }catch(error){
-
-        console.error(error);
-
-        showStatus(
-            "Notice save error: " +
-            error.message,
-            "error"
-        );
-
+function formatDate(value) {
+  if (!value) return "-";
+  try {
+    let d;
+    if (typeof value === "object" && typeof value.toDate === "function") {
+      d = value.toDate();
+    } else if (value instanceof Date) {
+      d = value;
+    } else {
+      const s = String(value).trim();
+      if (/^\d{4}-\d{2}-\d{2}/.test(s)) {
+        const [y, m, day] = s.slice(0, 10).split("-");
+        return `${day}/${m}/${y}`;
+      }
+      d = new Date(s);
     }
+    if (isNaN(d.getTime())) return String(value);
+    return d.toLocaleDateString("en-IN");
+  } catch {
+    return String(value);
+  }
+}
 
-});
+function isActive(s) {
+  return (
+    s &&
+    s.active !== false &&
+    s.deleted !== true &&
+    String(s.status || "").toLowerCase() !== "deleted"
+  );
+}
 
+function compareClasses(a, b) {
+  const A = String(a || "");
+  const B = String(b || "");
+  const nA = parseInt(A.replace(/\D/g, ""));
+  const nB = parseInt(B.replace(/\D/g, ""));
+  if (!isNaN(nA) && !isNaN(nB) && nA !== nB) return nA - nB;
+  return A.localeCompare(B, undefined, { numeric: true });
+}
 
-window.editNotice = function(id){
+// =====================================================
+// LOAD SCHOOL LOGO FROM SETTINGS
+// =====================================================
 
-    const n =
-        notices.find(x =>
-            x.id === id
-        );
+async function loadSchoolSettings() {
+  try {
+    const snap = await getDocs(collection(db, "website_settings"));
+    if (!snap.empty) {
+      const data = snap.docs[0].data();
+      const url = getField(data, ["logo", "logoUrl", "schoolLogo", "image"]);
+      if (url && /^https?:\/\//i.test(String(url))) {
+        schoolLogo = String(url);
+        const input = $("logoUrlInput");
+        if (input) input.value = schoolLogo;
+      }
+    }
+  } catch (err) {
+    console.warn("Settings load skipped:", err);
+  }
 
-    if(!n) return;
+  const headerLogo = $("headerLogo");
+  if (headerLogo) headerLogo.src = schoolLogo;
+}
 
+window.applyLogoUrl = function () {
+  const input = $("logoUrlInput");
+  if (!input) return;
 
-    $("noticeId").value = n.id;
+  const url = String(input.value || "").trim();
+  if (!url) {
+    schoolLogo = DEFAULT_LOGO;
+  } else if (/^(https?:\/\/|data:image\/)/i.test(url)) {
+    schoolLogo = url;
+  } else {
+    alert("Valid image URL daalein (https://... ya data:image/...)");
+    return;
+  }
 
-    $("noticeTitle").value =
-        n.title || "";
+  const headerLogo = $("headerLogo");
+  if (headerLogo) headerLogo.src = schoolLogo;
+};
 
-    $("noticeDate").value =
-        n.date || "";
+// =====================================================
+// LOAD STUDENTS
+// =====================================================
 
-    $("noticeCategory").value =
-        n.category || "General";
+window.loadStudents = async function () {
+  const tbody = $("studentsTable");
+  if (tbody) {
+    tbody.innerHTML = `<tr><td colspan="8" class="empty">Loading students...</td></tr>`;
+  }
 
-    $("noticeContent").value =
-        n.content || "";
+  try {
+    const snap = await getDocs(collection(db, "students"));
+    students = snap.docs
+      .map((d) => ({ id: d.id, ...d.data() }))
+      .filter(isActive);
 
-    $("noticePublished").value =
-        String(
-            boolValue(n.published)
-        );
+    populateClassFilter();
+    applyFilters();
+  } catch (err) {
+    console.error("Students load error:", err);
+    if (tbody) {
+      tbody.innerHTML = `<tr><td colspan="8" class="empty">Students load failed: ${escapeHTML(err.message)}</td></tr>`;
+    }
+  }
+};
 
+function populateClassFilter() {
+  const select = $("classFilter");
+  if (!select) return;
 
-    $("noticeFormTitle").textContent =
-        "Edit Notice";
+  const previous = select.value;
+  const classes = [
+    ...new Set(students.map((s) => studentClass(s)).filter(Boolean))
+  ].sort(compareClasses);
 
-    window.scrollTo({
-        top:0,
-        behavior:"smooth"
+  select.innerHTML = `<option value="">All Classes</option>`;
+  classes.forEach((cls) => {
+    const opt = document.createElement("option");
+    opt.value = cls;
+    opt.textContent = cls;
+    select.appendChild(opt);
+  });
+
+  if (previous && [...select.options].some((o) => o.value === previous)) {
+    select.value = previous;
+  }
+}
+
+// =====================================================
+// FILTER + RENDER
+// =====================================================
+
+function applyFilters() {
+  const classFilter = $("classFilter")?.value || "";
+  const search = String($("searchInput")?.value || "").trim().toLowerCase();
+
+  filtered = students
+    .filter((s) => {
+      const cls = studentClass(s);
+      if (classFilter && cls !== classFilter) return false;
+
+      if (search) {
+        const text = [admissionNo(s), studentName(s), studentFather(s)]
+          .join(" ")
+          .toLowerCase();
+        if (!text.includes(search)) return false;
+      }
+      return true;
+    })
+    .sort((a, b) => {
+      const ca = studentClass(a);
+      const cb = studentClass(b);
+      if (ca !== cb) return compareClasses(ca, cb);
+      return studentName(a).localeCompare(studentName(b), undefined, {
+        numeric: true
+      });
     });
 
-};
-
-
-window.deleteNotice = async function(id){
-
-    if(!confirm(
-        "Delete this notice?"
-    )) return;
-
-
-    try{
-
-        await deleteDoc(
-            doc(
-                db,
-                "website_notices",
-                id
-            )
-        );
-
-        showStatus(
-            "Notice deleted."
-        );
-
-        await loadNotices();
-
-    }catch(error){
-
-        showStatus(
-            error.message,
-            "error"
-        );
-
-    }
-
-};
-
-
-window.resetNoticeForm = function(){
-
-    $("noticeForm").reset();
-
-    $("noticeId").value = "";
-
-    $("noticeDate").value =
-        today();
-
-    $("noticePublished").value =
-        "true";
-
-    $("noticeFormTitle").textContent =
-        "Add Notice";
-
-};
-
-
-// =====================================================
-// ANNOUNCEMENTS
-// =====================================================
-
-async function loadAnnouncements(){
-
-    const snap =
-        await getDocs(
-            collection(
-                db,
-                "website_announcements"
-            )
-        );
-
-
-    announcements =
-        snap.docs.map(d => ({
-            id:d.id,
-            ...d.data()
-        }));
-
-
-    renderAnnouncements();
-
+  renderStudents();
+  updateStats(classFilter);
 }
 
-
-function renderAnnouncements(){
-
-    const tbody =
-        $("announcementTable");
-
-
-    if(!announcements.length){
-
-        tbody.innerHTML = `
-
-            <tr>
-                <td colspan="5"
-                    class="empty">
-                    No announcements found.
-                </td>
-            </tr>
-
-        `;
-
-        return;
-
-    }
-
-
-    tbody.innerHTML =
-        announcements.map(a => `
-
-            <tr>
-
-                <td>
-                    <strong>
-                        ${escapeHTML(a.title)}
-                    </strong>
-                </td>
-
-                <td>
-                    ${escapeHTML(a.date)}
-                </td>
-
-                <td>
-                    ${escapeHTML(a.priority)}
-                </td>
-
-                <td>
-                    ${statusBadge(a.published)}
-                </td>
-
-                <td>
-
-                    <button
-                        class="warning"
-                        onclick="editAnnouncement('${a.id}')">
-                        Edit
-                    </button>
-
-                    <button
-                        class="danger"
-                        onclick="deleteAnnouncement('${a.id}')">
-                        Delete
-                    </button>
-
-                </td>
-
-            </tr>
-
-        `).join("");
-
+function updateStats(classFilter) {
+  setText("statTotal", students.length);
+  setText("statFiltered", filtered.length);
+  setText("statClass", classFilter || "All");
+  setText("statSession", SESSION);
+  setText("listInfo", `Showing ${filtered.length} of ${students.length} students`);
 }
 
+function renderStudents() {
+  const tbody = $("studentsTable");
+  if (!tbody) return;
 
-$("announcementForm")
-.addEventListener("submit",async e => {
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="8" class="empty">Koi student nahi mila.</td></tr>`;
+    return;
+  }
 
-    e.preventDefault();
+  tbody.innerHTML = filtered
+    .map((s) => {
+      return `
+<tr>
+  <td><strong>${escapeHTML(admissionNo(s))}</strong></td>
+  <td>${escapeHTML(studentName(s))}</td>
+  <td>${escapeHTML(studentFather(s))}</td>
+  <td>${escapeHTML(studentMother(s))}</td>
+  <td>${escapeHTML(studentDob(s))}</td>
+  <td>${escapeHTML(studentClass(s) || "-")}</td>
+  <td>${escapeHTML(studentSection(s) || "-")}</td>
+  <td>
+    <button class="primary" onclick="generateCertificate('${escapeHTML(s.id)}')">Generate</button>
+  </td>
+</tr>`;
+    })
+    .join("");
+}
 
+// =====================================================
+// CERTIFICATE SHELL (Premium)
+// =====================================================
 
-    try{
+function buildShell(title, metaHtml, bodyHtml) {
+  return `
+<div class="certificate-box">
+  <div class="cert-border-outer">
+    <div class="cert-border-inner">
 
-        const id =
-            $("announcementId").value;
+      <div class="cert-watermark">
+        <img src="${escapeHTML(schoolLogo)}" alt="Watermark">
+      </div>
 
+      <div class="corner tl"></div>
+      <div class="corner tr"></div>
+      <div class="corner bl"></div>
+      <div class="corner br"></div>
 
-        const data = {
+      <div class="cert-head">
+        <img class="cert-logo" src="${escapeHTML(schoolLogo)}" alt="School Logo">
+        <div class="cert-school">
+          <h1>${escapeHTML(SCHOOL_NAME)}</h1>
+          <div class="sub">${escapeHTML(SCHOOL_ADDRESS)}</div>
+          <div class="affil">${escapeHTML(SCHOOL_AFFIL)} | Session: ${escapeHTML(SESSION)}</div>
+        </div>
+        <img class="cert-logo" src="${escapeHTML(schoolLogo)}" alt="School Logo">
+      </div>
 
-            title:
-                $("announcementTitle").value.trim(),
+      <div class="cert-title-wrap">
+        <div class="cert-title">${escapeHTML(title)}</div>
+      </div>
 
-            date:
-                $("announcementDate").value,
+      <div class="cert-meta">
+        ${metaHtml}
+      </div>
 
-            priority:
-                $("announcementPriority").value,
+      <div class="cert-body">
+        ${bodyHtml}
+      </div>
 
-            content:
-                $("announcementContent").value.trim(),
+      <div class="cert-footer">
+        <div>
+          <div class="sign-line"></div>
+          Class Teacher
+        </div>
+        <div>
+          <div class="sign-line"></div>
+          Accountant
+        </div>
+        <div>
+          <div class="sign-line"></div>
+          Principal
+        </div>
+      </div>
 
-            published:
-                $("announcementPublished").value === "true",
+      <div class="cert-strip"></div>
+    </div>
+  </div>
+</div>`;
+}
 
-            updatedAt:
-                serverTimestamp()
+function metaBlock(certNo, dateStr) {
+  return `
+    <div>Certificate No: ${escapeHTML(certNo)}</div>
+    <div>Date: ${escapeHTML(dateStr)}</div>
+  `;
+}
 
-        };
+function row(label, value) {
+  return `
+  <div class="cert-row">
+    <div class="label">${escapeHTML(label)}:</div>
+    <div class="value">${escapeHTML(value || "-")}</div>
+  </div>`;
+}
 
+// =====================================================
+// GENERATE CERTIFICATE
+// =====================================================
 
-        if(id){
+window.generateCertificate = function (studentId) {
+  const student = students.find((s) => String(s.id) === String(studentId));
+  if (!student) {
+    alert("Student nahi mila.");
+    return;
+  }
 
-            await updateDoc(
-                doc(
-                    db,
-                    "website_announcements",
-                    id
-                ),
-                data
-            );
+  const type = $("certType")?.value || "bonafide";
+  const dateVal = $("certDate")?.value || new Date().toISOString().slice(0, 10);
+  const certDateStr = formatDate(dateVal);
 
-        }else{
+  let certNo = String($("certNumber")?.value || "").trim();
+  if (!certNo) {
+    const prefix = type === "bonafide" ? "BON" : type === "tc" ? "TC" : "CHR";
+    const random = Math.floor(1000 + Math.random() * 9000);
+    certNo = `HPS/${prefix}/${SESSION}/${random}`;
+  }
 
-            await addDoc(
-                collection(
-                    db,
-                    "website_announcements"
-                ),
-                {
+  let html = "";
 
-                    ...data,
+  if (type === "bonafide") {
+    html = buildBonafide(student, certNo, certDateStr);
+  } else if (type === "tc") {
+    html = buildTC(student, certNo, certDateStr);
+  } else {
+    html = buildCharacter(student, certNo, certDateStr);
+  }
 
-                    createdAt:
-                        serverTimestamp()
+  const box = $("certificateBox");
+  if (box) box.innerHTML = html;
 
-                }
-            );
-
-        }
-
-
-        showStatus(
-            "Announcement saved successfully."
-        );
-
-        resetAnnouncementForm();
-
-        await loadAnnouncements();
-
-    }catch(error){
-
-        showStatus(
-            error.message,
-            "error"
-        );
-
-    }
-
-});
-
-
-window.editAnnouncement = function(id){
-
-    const a =
-        announcements.find(x =>
-            x.id === id
-        );
-
-    if(!a) return;
-
-
-    $("announcementId").value =
-        id;
-
-    $("announcementTitle").value =
-        a.title || "";
-
-    $("announcementDate").value =
-        a.date || "";
-
-    $("announcementPriority").value =
-        a.priority || "Normal";
-
-    $("announcementContent").value =
-        a.content || "";
-
-    $("announcementPublished").value =
-        String(
-            boolValue(a.published)
-        );
-
-    $("announcementFormTitle").textContent =
-        "Edit Announcement";
-
+  const preview = $("previewWrap");
+  if (preview) {
+    preview.style.display = "block";
+    preview.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 };
 
+// =====================================================
+// BONAFIDE CERTIFICATE
+// =====================================================
 
-window.deleteAnnouncement = async function(id){
+function buildBonafide(s, certNo, dateStr) {
+  const name = studentName(s);
+  const father = studentFather(s);
+  const mother = studentMother(s);
+  const cls = studentClass(s);
+  const section = studentSection(s);
+  const admNo = admissionNo(s);
+  const dob = studentDob(s);
+  const admDate = admissionDate(s);
+  const address = studentAddress(s);
 
-    if(!confirm(
-        "Delete this announcement?"
-    )) return;
+  const body = `
+    ${row("Admission No", admNo)}
+    ${row("Student Name", name)}
+    ${row("Father's Name", father)}
+    ${row("Mother's Name", mother)}
+    ${row("Date of Birth", dob)}
+    ${row("Class & Section", cls + (section ? " - " + section : ""))}
+    ${row("Address", address)}
 
+    <p class="cert-para">
+      This is to certify that <b>${escapeHTML(name)}</b>, son/daughter of
+      Mr. <b>${escapeHTML(father)}</b> and Mrs. <b>${escapeHTML(mother)}</b>,
+      is a bonafide student of this school. He/She is studying in
+      <b>${escapeHTML(cls)}${section ? " - " + escapeHTML(section) : ""}</b>
+      during the academic session <b>${escapeHTML(SESSION)}</b>.
+      His/Her date of birth as per school records is <b>${escapeHTML(dob)}</b>
+      and admission number is <b>${escapeHTML(admNo)}</b>
+      (Admission Date: ${escapeHTML(admDate)}).
+    </p>
 
-    await deleteDoc(
-        doc(
-            db,
-            "website_announcements",
-            id
-        )
-    );
+    <p class="cert-para">
+      This certificate is issued on request for official purposes.
+    </p>
+  `;
 
+  return buildShell("Bonafide Certificate", metaBlock(certNo, dateStr), body);
+}
 
-    showStatus(
-        "Announcement deleted."
-    );
+// =====================================================
+// TRANSFER CERTIFICATE (TC)
+// =====================================================
 
-    await loadAnnouncements();
+function buildTC(s, certNo, dateStr) {
+  const name = studentName(s);
+  const father = studentFather(s);
+  const mother = studentMother(s);
+  const cls = studentClass(s);
+  const section = studentSection(s);
+  const admNo = admissionNo(s);
+  const dob = studentDob(s);
+  const admDate = admissionDate(s);
+  const address = studentAddress(s);
+  const category = studentCategory(s);
 
+  const body = `
+    ${row("TC No", certNo)}
+    ${row("Admission No", admNo)}
+    ${row("Student Name", name)}
+    ${row("Father's Name", father)}
+    ${row("Mother's Name", mother)}
+    ${row("Date of Birth", dob)}
+    ${row("Category", category)}
+    ${row("Class Last Attended", cls + (section ? " - " + section : ""))}
+    ${row("Date of Admission", admDate)}
+    ${row("Date of Leaving", dateStr)}
+    ${row("Address", address)}
+
+    <p class="cert-para">
+      This is to certify that <b>${escapeHTML(name)}</b>, son/daughter of
+      Mr. <b>${escapeHTML(father)}</b>, was a bonafide student of this school
+      and studied in <b>${escapeHTML(cls)}${section ? " - " + escapeHTML(section) : ""}</b>.
+      He/She has left the school on <b>${escapeHTML(dateStr)}</b>.
+      All dues have been cleared as per records. No objection certificate is
+      issued for further admission elsewhere.
+    </p>
+  `;
+
+  return buildShell("Transfer Certificate", metaBlock(certNo, dateStr), body);
+}
+
+// =====================================================
+// CHARACTER CERTIFICATE
+// =====================================================
+
+function buildCharacter(s, certNo, dateStr) {
+  const name = studentName(s);
+  const father = studentFather(s);
+  const cls = studentClass(s);
+  const section = studentSection(s);
+  const admNo = admissionNo(s);
+  const dob = studentDob(s);
+
+  const body = `
+    ${row("Admission No", admNo)}
+    ${row("Student Name", name)}
+    ${row("Father's Name", father)}
+    ${row("Date of Birth", dob)}
+    ${row("Class", cls + (section ? " - " + section : ""))}
+
+    <p class="cert-para">
+      This is to certify that <b>${escapeHTML(name)}</b>, son/daughter of
+      Mr. <b>${escapeHTML(father)}</b>, was a student of this school during
+      the academic session <b>${escapeHTML(SESSION)}</b>.
+    </p>
+
+    <p class="cert-para">
+      During his/her stay in the school, his/her conduct and character were found
+      to be <b>Good</b>. He/She was sincere, disciplined and respectful towards
+      teachers and elders. He/She took active part in school activities.
+    </p>
+
+    <p class="cert-para">
+      We wish him/her success in future endeavours.
+    </p>
+  `;
+
+  return buildShell("Character Certificate", metaBlock(certNo, dateStr), body);
+}
+
+// =====================================================
+// PREVIEW CLOSE
+// =====================================================
+
+window.closePreview = function () {
+  const preview = $("previewWrap");
+  if (preview) preview.style.display = "none";
+  const box = $("certificateBox");
+  if (box) box.innerHTML = "";
 };
-
-
-window.resetAnnouncementForm = function(){
-
-    $("announcementForm").reset();
-
-    $("announcementId").value = "";
-
-    $("announcementDate").value =
-        today();
-
-    $("announcementPublished").value =
-        "true";
-
-    $("announcementFormTitle").textContent =
-        "Add Announcement";
-
-};
-
 
 // =====================================================
 // EVENTS
 // =====================================================
 
-async function loadEvents(){
-
-    const snap =
-        await getDocs(
-            collection(
-                db,
-                "website_events"
-            )
-        );
-
-
-    events =
-        snap.docs.map(d => ({
-            id:d.id,
-            ...d.data()
-        }));
-
-
-    renderEvents();
-
-}
-
-
-function renderEvents(){
-
-    const tbody =
-        $("eventTable");
-
-
-    if(!events.length){
-
-        tbody.innerHTML = `
-
-            <tr>
-                <td colspan="6"
-                    class="empty">
-                    No events found.
-                </td>
-            </tr>
-
-        `;
-
-        return;
-
-    }
-
-
-    tbody.innerHTML =
-        events.map(e => `
-
-            <tr>
-
-                <td>
-                    <strong>
-                        ${escapeHTML(e.name)}
-                    </strong>
-                </td>
-
-                <td>
-                    ${escapeHTML(e.date)}
-                </td>
-
-                <td>
-                    ${escapeHTML(e.time)}
-                </td>
-
-                <td>
-                    ${escapeHTML(e.venue)}
-                </td>
-
-                <td>
-                    ${statusBadge(e.published)}
-                </td>
-
-                <td>
-
-                    <button
-                        class="warning"
-                        onclick="editEvent('${e.id}')">
-                        Edit
-                    </button>
-
-                    <button
-                        class="danger"
-                        onclick="deleteEvent('${e.id}')">
-                        Delete
-                    </button>
-
-                </td>
-
-            </tr>
-
-        `).join("");
-
-}
-
-
-$("eventForm")
-.addEventListener("submit",async e => {
-
-    e.preventDefault();
-
-
-    try{
-
-        const id =
-            $("eventId").value;
-
-
-        const data = {
-
-            name:
-                $("eventName").value.trim(),
-
-            date:
-                $("eventDate").value,
-
-            time:
-                $("eventTime").value,
-
-            venue:
-                $("eventVenue").value.trim(),
-
-            organizer:
-                $("eventOrganizer").value.trim(),
-
-            description:
-                $("eventDescription").value.trim(),
-
-            published:
-                $("eventPublished").value === "true",
-
-            updatedAt:
-                serverTimestamp()
-
-        };
-
-
-        if(id){
-
-            await updateDoc(
-                doc(
-                    db,
-                    "website_events",
-                    id
-                ),
-                data
-            );
-
-        }else{
-
-            await addDoc(
-                collection(
-                    db,
-                    "website_events"
-                ),
-                {
-
-                    ...data,
-
-                    createdAt:
-                        serverTimestamp()
-
-                }
-            );
-
-        }
-
-
-        showStatus(
-            "Event saved successfully."
-        );
-
-        resetEventForm();
-
-        await loadEvents();
-
-    }catch(error){
-
-        showStatus(
-            error.message,
-            "error"
-        );
-
-    }
-
+document.addEventListener("DOMContentLoaded", () => {
+  const dateEl = $("certDate");
+  if (dateEl) dateEl.value = new Date().toISOString().slice(0, 10);
+
+  const classEl = $("classFilter");
+  if (classEl) classEl.addEventListener("change", applyFilters);
+
+  const searchEl = $("searchInput");
+  if (searchEl) searchEl.addEventListener("input", applyFilters);
 });
 
-
-window.editEvent = function(id){
-
-    const e =
-        events.find(x =>
-            x.id === id
-        );
-
-    if(!e) return;
-
-
-    $("eventId").value =
-        id;
-
-    $("eventName").value =
-        e.name || "";
-
-    $("eventDate").value =
-        e.date || "";
-
-    $("eventTime").value =
-        e.time || "";
-
-    $("eventVenue").value =
-        e.venue || "";
-
-    $("eventOrganizer").value =
-        e.organizer || "";
-
-    $("eventDescription").value =
-        e.description || "";
-
-    $("eventPublished").value =
-        String(
-            boolValue(e.published)
-        );
-
-    $("eventFormTitle").textContent =
-        "Edit Event";
-
-};
-
-
-window.deleteEvent = async function(id){
-
-    if(!confirm(
-        "Delete this event?"
-    )) return;
-
-
-    await deleteDoc(
-        doc(
-            db,
-            "website_events",
-            id
-        )
-    );
-
-
-    showStatus(
-        "Event deleted."
-    );
-
-    await loadEvents();
-
-};
-
-
-window.resetEventForm = function(){
-
-    $("eventForm").reset();
-
-    $("eventId").value = "";
-
-    $("eventDate").value =
-        today();
-
-    $("eventPublished").value =
-        "true";
-
-    $("eventFormTitle").textContent =
-        "Add Event";
-
-};
-
-
 // =====================================================
-// GALLERY
+// INIT
 // =====================================================
 
-async function loadGallery(){
-
-    const snap =
-        await getDocs(
-            collection(
-                db,
-                "website_gallery"
-            )
-        );
-
-
-    gallery =
-        snap.docs.map(d => ({
-            id:d.id,
-            ...d.data()
-        }));
-
-
-    renderGallery();
-
-}
-
-
-function renderGallery(){
-
-    const tbody =
-        $("galleryTable");
-
-
-    if(!gallery.length){
-
-        tbody.innerHTML = `
-
-            <tr>
-                <td colspan="5"
-                    class="empty">
-                    No gallery images found.
-                </td>
-            </tr>
-
-        `;
-
-        return;
-
-    }
-
-
-    tbody.innerHTML =
-        gallery.map(g => `
-
-            <tr>
-
-                <td>
-
-                    <img
-                        src="${escapeHTML(g.url)}"
-                        style="
-                        width:70px;
-                        height:50px;
-                        object-fit:cover;
-                        border-radius:6px;
-                        "
-                        onerror="
-                        this.style.display='none'
-                        "
-                    >
-
-                </td>
-
-                <td>
-                    ${escapeHTML(g.title)}
-                </td>
-
-                <td>
-                    ${escapeHTML(g.category)}
-                </td>
-
-                <td>
-                    ${statusBadge(g.published)}
-                </td>
-
-                <td>
-
-                    <button
-                        class="warning"
-                        onclick="editGallery('${g.id}')">
-                        Edit
-                    </button>
-
-                    <button
-                        class="danger"
-                        onclick="deleteGallery('${g.id}')">
-                        Delete
-                    </button>
-
-                </td>
-
-            </tr>
-
-        `).join("");
-
-}
-
-
-$("galleryForm")
-.addEventListener("submit",async e => {
-
-    e.preventDefault();
-
-
-    try{
-
-        const id =
-            $("galleryId").value;
-
-
-        const data = {
-
-            title:
-                $("galleryTitle").value.trim(),
-
-            category:
-                $("galleryCategory").value,
-
-            url:
-                $("galleryUrl").value.trim(),
-
-            description:
-                $("galleryDescription").value.trim(),
-
-            published:
-                $("galleryPublished").value === "true",
-
-            updatedAt:
-                serverTimestamp()
-
-        };
-
-
-        if(id){
-
-            await updateDoc(
-                doc(
-                    db,
-                    "website_gallery",
-                    id
-                ),
-                data
-            );
-
-        }else{
-
-            await addDoc(
-                collection(
-                    db,
-                    "website_gallery"
-                ),
-                {
-
-                    ...data,
-
-                    createdAt:
-                        serverTimestamp()
-
-                }
-            );
-
-        }
-
-
-        showStatus(
-            "Gallery image saved successfully."
-        );
-
-        resetGalleryForm();
-
-        await loadGallery();
-
-    }catch(error){
-
-        showStatus(
-            error.message,
-            "error"
-        );
-
-    }
-
+onAuthStateChanged(auth, async () => {
+  await loadSchoolSettings();
+  await loadStudents();
 });
-
-
-window.editGallery = function(id){
-
-    const g =
-        gallery.find(x =>
-            x.id === id
-        );
-
-    if(!g) return;
-
-
-    $("galleryId").value =
-        id;
-
-    $("galleryTitle").value =
-        g.title || "";
-
-    $("galleryCategory").value =
-        g.category || "School";
-
-    $("galleryUrl").value =
-        g.url || "";
-
-    $("galleryDescription").value =
-        g.description || "";
-
-    $("galleryPublished").value =
-        String(
-            boolValue(g.published)
-        );
-
-    $("galleryFormTitle").textContent =
-        "Edit Gallery Image";
-
-};
-
-
-window.deleteGallery = async function(id){
-
-    if(!confirm(
-        "Delete this gallery image?"
-    )) return;
-
-
-    await deleteDoc(
-        doc(
-            db,
-            "website_gallery",
-            id
-        )
-    );
-
-
-    showStatus(
-        "Gallery image deleted."
-    );
-
-    await loadGallery();
-
-};
-
-
-window.resetGalleryForm = function(){
-
-    $("galleryForm").reset();
-
-    $("galleryId").value = "";
-
-    $("galleryPublished").value =
-        "true";
-
-    $("galleryFormTitle").textContent =
-        "Add Gallery Image";
-
-};
-
-
-// =====================================================
-// CONTACT
-// =====================================================
-
-async function loadContact(){
-
-    try{
-
-        const snap =
-            await getDoc(
-                doc(
-                    db,
-                    "website_settings",
-                    "contact"
-                )
-            );
-
-
-        if(!snap.exists()) return;
-
-
-        const d = snap.data();
-
-
-        $("contactPhone1").value =
-            d.phone1 || "";
-
-        $("contactPhone2").value =
-            d.phone2 || "";
-
-        $("contactEmail1").value =
-            d.email1 || "";
-
-        $("contactEmail2").value =
-            d.email2 || "";
-
-        $("facebookUrl").value =
-            d.facebook || "";
-
-        $("instagramUrl").value =
-            d.instagram || "";
-
-        $("youtubeUrl").value =
-            d.youtube || "";
-
-        $("mapsUrl").value =
-            d.maps || "";
-
-        $("contactAddress").value =
-            d.address || "";
-
-    }catch(error){
-
-        console.error(error);
-
-    }
-
-}
-
-
-$("contactForm")
-.addEventListener("submit",async e => {
-
-    e.preventDefault();
-
-
-    try{
-
-        await setDoc(
-
-            doc(
-                db,
-                "website_settings",
-                "contact"
-            ),
-
-            {
-
-                phone1:
-                    $("contactPhone1").value.trim(),
-
-                phone2:
-                    $("contactPhone2").value.trim(),
-
-                email1:
-                    $("contactEmail1").value.trim(),
-
-                email2:
-                    $("contactEmail2").value.trim(),
-
-                facebook:
-                    $("facebookUrl").value.trim(),
-
-                instagram:
-                    $("instagramUrl").value.trim(),
-
-                youtube:
-                    $("youtubeUrl").value.trim(),
-
-                maps:
-                    $("mapsUrl").value.trim(),
-
-                address:
-                    $("contactAddress").value.trim(),
-
-                updatedAt:
-                    serverTimestamp()
-
-            },
-
-            {merge:true}
-
-        );
-
-
-        showStatus(
-            "Contact information saved successfully."
-        );
-
-    }catch(error){
-
-        showStatus(
-            error.message,
-            "error"
-        );
-
-    }
-
-});
-
-
-// =====================================================
-// WEBSITE PREVIEW
-// =====================================================
-
-async function loadWebsitePreview(){
-
-    const box =
-        $("websitePreview");
-
-
-    box.innerHTML =
-        "Loading website data...";
-
-
-    try{
-
-        const schoolSnap =
-            await getDoc(
-                doc(
-                    db,
-                    "website_settings",
-                    "school"
-                )
-            );
-
-
-        const school =
-            schoolSnap.exists()
-                ? schoolSnap.data()
-                : {};
-
-
-        const publishedNotices =
-            notices.filter(
-                n => boolValue(n.published)
-            );
-
-
-        const publishedAnnouncements =
-            announcements.filter(
-                n => boolValue(n.published)
-            );
-
-
-        const publishedEvents =
-            events.filter(
-                n => boolValue(n.published)
-            );
-
-
-        const publishedGallery =
-            gallery.filter(
-                n => boolValue(n.published)
-            );
-
-
-        box.innerHTML = `
-
-            <div>
-
-                ${
-                    school.logo
-                    ?
-                    `
-                    <img
-                        src="${escapeHTML(school.logo)}"
-                        alt="School Logo">
-                    `
-                    :
-                    ""
-                }
-
-                <h3>
-                    ${escapeHTML(
-                        school.schoolName ||
-                        "Himalayan Public School"
-                    )}
-                </h3>
-
-                <p>
-                    ${escapeHTML(
-                        school.affiliation || ""
-                    )}
-                </p>
-
-                <p>
-                    ${escapeHTML(
-                        school.address || ""
-                    )}
-                </p>
-
-                <hr style="margin:18px 0">
-
-                <h3>
-                    About School
-                </h3>
-
-                <p>
-                    ${escapeHTML(
-                        school.about || ""
-                    )}
-                </p>
-
-                <hr style="margin:18px 0">
-
-                <h3>
-                    Published Notices
-                </h3>
-
-                ${
-                    publishedNotices.length
-                    ?
-                    publishedNotices
-                    .slice(0,5)
-                    .map(n => `
-                        <p>
-                            <strong>
-                                ${escapeHTML(n.title)}
-                            </strong>
-                            —
-                            ${escapeHTML(n.date)}
-                        </p>
-                    `).join("")
-                    :
-                    "<p>No published notices.</p>"
-                }
-
-                <hr style="margin:18px 0">
-
-                <h3>
-                    Announcements
-                </h3>
-
-                ${
-                    publishedAnnouncements.length
-                    ?
-                    publishedAnnouncements
-                    .slice(0,5)
-                    .map(a => `
-                        <p>
-                            <strong>
-                                ${escapeHTML(a.title)}
-                            </strong>
-                            —
-                            ${escapeHTML(a.date)}
-                        </p>
-                    `).join("")
-                    :
-                    "<p>No published announcements.</p>"
-                }
-
-                <hr style="margin:18px 0">
-
-                <h3>
-                    Upcoming Events
-                </h3>
-
-                ${
-                    publishedEvents.length
-                    ?
-                    publishedEvents
-                    .slice(0,5)
-                    .map(e => `
-                        <p>
-                            <strong>
-                                ${escapeHTML(e.name)}
-                            </strong>
-                            —
-                            ${escapeHTML(e.date)}
-                            ${e.time
-                                ? " " +
-                                  escapeHTML(e.time)
-                                : ""}
-                        </p>
-                    `).join("")
-                    :
-                    "<p>No published events.</p>"
-                }
-
-                <hr style="margin:18px 0">
-
-                <h3>
-                    Gallery
-                </h3>
-
-                ${
-                    publishedGallery.length
-                    ?
-                    publishedGallery
-                    .slice(0,8)
-                    .map(g => `
-                        <img
-                            src="${escapeHTML(g.url)}"
-                            alt="${escapeHTML(g.title)}"
-                            style="
-                            width:120px;
-                            height:80px;
-                            object-fit:cover;
-                            margin:5px;
-                            border-radius:8px;
-                            ">
-                    `).join("")
-                    :
-                    "<p>No published gallery images.</p>"
-                }
-
-            </div>
-
-        `;
-
-    }catch(error){
-
-        console.error(error);
-
-        box.innerHTML =
-            "Preview error: " +
-            escapeHTML(
-                error.message
-            );
-
-    }
-
-}
-
-
-// =====================================================
-// LOGOUT
-// =====================================================
-
-$("logoutBtn")
-.addEventListener("click",async () => {
-
-    try{
-
-        await auth.signOut();
-
-        window.location.href =
-            "./login.html";
-
-    }catch(error){
-
-        showStatus(
-            error.message,
-            "error"
-        );
-
-    }
-
-});
-
-
-// =====================================================
-// INITIAL FORM DEFAULTS
-// =====================================================
-
-$("noticeDate").value =
-    today();
-
-$("announcementDate").value =
-    today();
-
-$("eventDate").value =
-    today();

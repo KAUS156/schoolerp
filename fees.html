@@ -59,11 +59,18 @@ th{background:#eef3f8}
 .summary-box{padding:15px;background:#f8fafc;border-radius:10px;border:1px solid #e2e8f0}
 .summary-box span{display:block;color:#64748b;font-size:12px}
 .summary-box strong{display:block;margin-top:5px;font-size:18px}
+.breakdown{margin-top:15px;border-top:1px solid #e2e8f0;padding-top:15px}
+.breakdown h3{margin:10px 0;font-size:15px;color:#173b70}
+.check-row{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:bold;color:#334155;margin:4px 0;cursor:pointer}
+.check-row input{width:auto}
 .modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:999;align-items:center;justify-content:center;padding:20px}
 .modal.show{display:flex}
-.modal-box{background:white;width:100%;max-width:650px;max-height:90vh;overflow:auto;border-radius:15px;padding:25px}
+.modal-box{background:white;width:100%;max-width:780px;max-height:90vh;overflow:auto;border-radius:15px;padding:25px}
 .modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
 .close{border:0;width:34px;height:34px;border-radius:50%;background:#e2e8f0;font-size:20px}
+.search-item{display:flex;justify-content:space-between;align-items:center;padding:12px;border:1px solid #e2e8f0;border-radius:8px;margin-top:8px;cursor:pointer;background:#f8fafc}
+.search-item:hover{background:#eff6ff;border-color:#2563eb}
+.muted{color:#64748b;font-size:12px;margin-top:3px}
 @media(max-width:1100px){.stats{grid-template-columns:repeat(3,1fr)}.grid{grid-template-columns:repeat(2,1fr)}.info-grid,.student-summary{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:650px){.stats,.grid,.info-grid,.student-summary{grid-template-columns:1fr}.container{padding:12px}header h1{font-size:20px}}
 @media print{.no-print{display:none!important}}
@@ -72,7 +79,7 @@ th{background:#eef3f8}
 <body>
 
 <header class="no-print">
-  <h1>Himalayan Public School — Fees Management</h1>
+  <h1>Himalayan Public School - Fees Management</h1>
   <p>Session: <strong id="headerSession">2026-27</strong></p>
 </header>
 
@@ -82,10 +89,10 @@ th{background:#eef3f8}
   <!-- STATS -->
   <div class="stats no-print">
     <div class="stat"><h3>Total Students</h3><strong id="statStudents">0</strong></div>
-    <div class="stat"><h3>Total Demand</h3><strong id="statDemand">₹0</strong></div>
-    <div class="stat"><h3>Total Collection</h3><strong id="statCollection">₹0</strong></div>
-    <div class="stat"><h3>Total Adjustment</h3><strong id="statAdjustment">₹0</strong></div>
-    <div class="stat"><h3>Total Due</h3><strong id="statDue">₹0</strong></div>
+    <div class="stat"><h3>Total Demand</h3><strong id="statDemand">Rs 0</strong></div>
+    <div class="stat"><h3>Total Collection</h3><strong id="statCollection">Rs 0</strong></div>
+    <div class="stat"><h3>Total Adjustment</h3><strong id="statAdjustment">Rs 0</strong></div>
+    <div class="stat"><h3>Total Due</h3><strong id="statDue">Rs 0</strong></div>
     <div class="stat"><h3>Students With Due</h3><strong id="statDefaulters">0</strong></div>
   </div>
 
@@ -109,15 +116,23 @@ th{background:#eef3f8}
       <h2>Fee Dashboard</h2>
       <div class="help">
         <strong>Automatic Rules</strong><br>
-        • Student add होते ही Admission + Annual + Current Month की demand अपने-आप बन जाती है<br>
-        • Tuition + Transport हर महीने Generate से बन सकते हैं<br>
-        • Annual Fee सिर्फ एक बार बनती है<br>
-        • Partial payment के बाद remaining due दिखता रहता है
+        - Student add hote hi Admission + Annual + Current Month ki demand apne aap ban jati hai<br>
+        - Annual Fee sirf ek baar banti hai (paid ho to dobara nahi)<br>
+        - Tuition + Transport har mahine generate se bante hain<br>
+        - Month change hone par agla month manually generate karein<br>
+        - Transport fee hamesha include hoti hai
       </div>
       <div class="table-wrap">
         <table>
           <thead>
-            <tr><th>Class</th><th>Students</th><th>Demand</th><th>Paid</th><th>Adjustment</th><th>Due</th></tr>
+            <tr>
+              <th>Class</th>
+              <th>Students</th>
+              <th>Demand</th>
+              <th>Paid</th>
+              <th>Adjustment</th>
+              <th>Due</th>
+            </tr>
           </thead>
           <tbody id="dashboardTable"></tbody>
         </table>
@@ -130,47 +145,73 @@ th{background:#eef3f8}
     <div class="card">
       <h2>Fee Structure</h2>
       <div class="grid">
-        <div class="field"><label>Academic Session</label><input id="structureSession" value="2026-27"></div>
+        <div class="field">
+          <label>Academic Session</label>
+          <input id="structureSession" value="2026-27">
+        </div>
         <div class="field">
           <label>Class</label>
           <select id="structureClass">
             <option value="">Select Class</option>
-            <option>Nursery</option><option>LKG</option><option>UKG</option>
-            <option>Class 1</option><option>Class 2</option><option>Class 3</option>
-            <option>Class 4</option><option>Class 5</option><option>Class 6</option>
-            <option>Class 7</option><option>Class 8</option><option>Class 9</option>
-            <option>Class 10</option><option>Class 11</option><option>Class 12</option>
+            <option>Nursery</option>
+            <option>LKG</option>
+            <option>UKG</option>
+            <option>Class 1</option>
+            <option>Class 2</option>
+            <option>Class 3</option>
+            <option>Class 4</option>
+            <option>Class 5</option>
+            <option>Class 6</option>
+            <option>Class 7</option>
+            <option>Class 8</option>
+            <option>Class 9</option>
+            <option>Class 10</option>
+            <option>Class 11</option>
+            <option>Class 12</option>
           </select>
         </div>
         <div class="field">
           <label>Installment</label>
           <select id="structureInstallment">
-            <option>Monthly</option><option>Quarterly</option><option>Half-Yearly</option><option>Annual</option>
+            <option>Monthly</option>
+            <option>Quarterly</option>
+            <option>Half-Yearly</option>
+            <option>Annual</option>
           </select>
         </div>
       </div>
       <br>
       <div class="grid">
-        <div class="field"><label>Admission Fee — One Time</label><input type="number" id="admissionFee" value="0" min="0"></div>
-        <div class="field"><label>Tuition Fee — Monthly</label><input type="number" id="tuitionFee" value="0" min="0"></div>
-        <div class="field"><label>Annual Fee — Once/Session</label><input type="number" id="annualFee" value="0" min="0"></div>
+        <div class="field"><label>Admission Fee - One Time</label><input type="number" id="admissionFee" value="0" min="0"></div>
+        <div class="field"><label>Tuition Fee - Monthly</label><input type="number" id="tuitionFee" value="0" min="0"></div>
+        <div class="field"><label>Annual Fee - Once/Session</label><input type="number" id="annualFee" value="0" min="0"></div>
         <div class="field"><label>Examination Fee</label><input type="number" id="examinationFee" value="0" min="0"></div>
         <div class="field"><label>Computer Fee</label><input type="number" id="computerFee" value="0" min="0"></div>
         <div class="field"><label>Activity Fee</label><input type="number" id="activityFee" value="0" min="0"></div>
         <div class="field"><label>Development Fee</label><input type="number" id="developmentFee" value="0" min="0"></div>
-        <div class="field"><label>Transport Fee — Monthly</label><input type="number" id="transportFee" value="0" min="0"></div>
+        <div class="field"><label>Transport Fee - Monthly</label><input type="number" id="transportFee" value="0" min="0"></div>
         <div class="field"><label>Hostel Fee</label><input type="number" id="hostelFee" value="0" min="0"></div>
         <div class="field"><label>Other Fee</label><input type="number" id="otherFee" value="0" min="0"></div>
       </div>
       <br>
       <button class="primary" onclick="saveFeeStructure()">Save Fee Structure</button>
     </div>
+
     <div class="card">
       <h2>Saved Fee Structures</h2>
       <div class="table-wrap">
         <table>
           <thead>
-            <tr><th>Session</th><th>Class</th><th>Installment</th><th>Tuition</th><th>Annual</th><th>Transport</th><th>Total</th><th>Action</th></tr>
+            <tr>
+              <th>Session</th>
+              <th>Class</th>
+              <th>Installment</th>
+              <th>Tuition</th>
+              <th>Annual</th>
+              <th>Transport</th>
+              <th>Total</th>
+              <th>Action</th>
+            </tr>
           </thead>
           <tbody id="structureTable"></tbody>
         </table>
@@ -183,42 +224,73 @@ th{background:#eef3f8}
     <div class="card">
       <h2>Generate Fee Demand (Manual for future months)</h2>
       <div class="grid">
-        <div class="field"><label>Session</label><input id="demandSession" value="2026-27"></div>
+        <div class="field">
+          <label>Session</label>
+          <input id="demandSession" value="2026-27">
+        </div>
         <div class="field">
           <label>Class</label>
           <select id="demandClass">
             <option value="">All Classes</option>
-            <option>Nursery</option><option>LKG</option><option>UKG</option>
-            <option>Class 1</option><option>Class 2</option><option>Class 3</option>
-            <option>Class 4</option><option>Class 5</option><option>Class 6</option>
-            <option>Class 7</option><option>Class 8</option><option>Class 9</option>
-            <option>Class 10</option><option>Class 11</option><option>Class 12</option>
+            <option>Nursery</option>
+            <option>LKG</option>
+            <option>UKG</option>
+            <option>Class 1</option>
+            <option>Class 2</option>
+            <option>Class 3</option>
+            <option>Class 4</option>
+            <option>Class 5</option>
+            <option>Class 6</option>
+            <option>Class 7</option>
+            <option>Class 8</option>
+            <option>Class 9</option>
+            <option>Class 10</option>
+            <option>Class 11</option>
+            <option>Class 12</option>
           </select>
         </div>
         <div class="field">
           <label>Section</label>
           <select id="demandSection">
             <option value="">All Sections</option>
-            <option>A</option><option>B</option><option>C</option><option>D</option>
+            <option>A</option>
+            <option>B</option>
+            <option>C</option>
+            <option>D</option>
           </select>
         </div>
-        <div class="field"><label>Month</label><input type="month" id="demandMonth" value="2026-09"></div>
+        <div class="field">
+          <label>Month</label>
+          <input type="month" id="demandMonth">
+        </div>
       </div>
       <br>
       <button class="primary" onclick="generateMonthlyDemand()">Generate Monthly Demand</button>
       <button class="warning" onclick="generateAnnualDemand()">Generate Annual Fee</button>
-      <button class="success" onclick="printDemandBill()">🧾 Print Class-wise Demand Bills</button>
+      <button class="success" onclick="printDemandBill()">Print Class-wise Demand Bills</button>
       <div class="help">
-        <strong>Note:</strong> नए student के लिए demand page load होते ही automatic बन जाती है।  
-        सिर्फ आने वाले महीनों के लिए Manual Generate करें।
+        <strong>Note:</strong> Naye student ke liye demand page load hote hi automatic ban jati hai.
+        Aane wale mahino ke liye Manual Generate karein. Transport hamesha include hota hai.
+        Annual fee ek baar hi generate hoti hai.
       </div>
     </div>
+
     <div class="card">
       <h2>Demand Records</h2>
       <div class="table-wrap">
         <table>
           <thead>
-            <tr><th>Student</th><th>Admission</th><th>Class</th><th>Head</th><th>Period</th><th>Amount</th><th>Paid</th><th>Due</th><th>Status</th></tr>
+            <tr>
+              <th>Student</th>
+              <th>Admission</th>
+              <th>Class</th>
+              <th>Head</th>
+              <th>Period</th>
+              <th>Amount</th>
+              <th>Paid</th>
+              <th>Due</th>
+              <th>Status</th>
+            </tr>
           </thead>
           <tbody id="demandTable"></tbody>
         </table>
@@ -231,8 +303,13 @@ th{background:#eef3f8}
     <div class="card">
       <h2>Student Fee Ledger</h2>
       <div class="grid">
-        <div class="field"><label>Admission Number</label><input id="studentSearch" placeholder="Enter admission number"></div>
-        <div style="display:flex;align-items:end"><button class="primary" onclick="searchStudent()">Search Student</button></div>
+        <div class="field">
+          <label>Admission Number</label>
+          <input id="studentSearch" placeholder="Enter admission number">
+        </div>
+        <div style="display:flex;align-items:end">
+          <button class="primary" onclick="searchStudent()">Search Student</button>
+        </div>
       </div>
       <div id="studentResult"></div>
     </div>
@@ -247,29 +324,54 @@ th{background:#eef3f8}
           <label>Class</label>
           <select id="duesClass">
             <option value="">All Classes</option>
-            <option>Nursery</option><option>LKG</option><option>UKG</option>
-            <option>Class 1</option><option>Class 2</option><option>Class 3</option>
-            <option>Class 4</option><option>Class 5</option><option>Class 6</option>
-            <option>Class 7</option><option>Class 8</option><option>Class 9</option>
-            <option>Class 10</option><option>Class 11</option><option>Class 12</option>
+            <option>Nursery</option>
+            <option>LKG</option>
+            <option>UKG</option>
+            <option>Class 1</option>
+            <option>Class 2</option>
+            <option>Class 3</option>
+            <option>Class 4</option>
+            <option>Class 5</option>
+            <option>Class 6</option>
+            <option>Class 7</option>
+            <option>Class 8</option>
+            <option>Class 9</option>
+            <option>Class 10</option>
+            <option>Class 11</option>
+            <option>Class 12</option>
           </select>
         </div>
         <div class="field">
           <label>Section</label>
           <select id="duesSection">
             <option value="">All Sections</option>
-            <option>A</option><option>B</option><option>C</option><option>D</option>
+            <option>A</option>
+            <option>B</option>
+            <option>C</option>
+            <option>D</option>
           </select>
         </div>
-        <div class="field"><label>Search</label><input id="duesSearch" placeholder="Student / Admission No."></div>
+        <div class="field">
+          <label>Search</label>
+          <input id="duesSearch" placeholder="Student / Admission / Father">
+        </div>
       </div>
       <br>
       <button class="primary" onclick="loadDues()">Load Dues</button>
-      <button class="success" onclick="printDues()">🖨️ Print Class-wise Dues</button>
+      <button class="success" onclick="printDues()">Print Class-wise Dues</button>
       <div class="table-wrap">
         <table>
           <thead>
-            <tr><th>Student</th><th>Admission</th><th>Class</th><th>Annual Due</th><th>Monthly Due</th><th>Other Due</th><th>Total Due</th><th>Action</th></tr>
+            <tr>
+              <th>Student</th>
+              <th>Admission</th>
+              <th>Class</th>
+              <th>Annual Due</th>
+              <th>Monthly Due</th>
+              <th>Other Due</th>
+              <th>Total Due</th>
+              <th>Action</th>
+            </tr>
           </thead>
           <tbody id="duesTable"></tbody>
         </table>
@@ -281,28 +383,61 @@ th{background:#eef3f8}
   <div id="collection" class="section">
     <div class="card">
       <h2>Fee Collection</h2>
+
+      <div class="field" style="margin-bottom:15px;">
+        <label>Search Student (Admission No / Name / Father Name)</label>
+        <input id="paymentSearch" placeholder="Type admission no, name or father name" oninput="searchPaymentStudent()">
+        <div id="paymentSearchResults"></div>
+      </div>
+
+      <div id="paymentStudentInfo"></div>
+
       <div class="grid">
         <div class="field"><label>Admission Number</label><input id="paymentAdmission"></div>
         <div class="field"><label>Amount</label><input type="number" id="paymentAmount" min="1"></div>
         <div class="field">
           <label>Payment Mode</label>
           <select id="paymentMode">
-            <option>Cash</option><option>UPI</option><option>Bank Transfer</option><option>Cheque</option><option>Online</option>
+            <option>Cash</option>
+            <option>UPI</option>
+            <option>Bank Transfer</option>
+            <option>Cheque</option>
+            <option>Online</option>
           </select>
         </div>
         <div class="field"><label>Receipt Number</label><input id="receiptNo"></div>
-        <div class="field"><label>Payment Period</label><input type="month" id="paymentMonth" value="2026-09"></div>
+        <div class="field"><label>Payment Period (Month)</label><input type="month" id="paymentMonth"></div>
         <div class="field"><label>Remarks</label><input id="paymentRemarks"></div>
       </div>
+
+      <div style="margin-top:12px;">
+        <label style="font-size:13px;font-weight:bold;color:#475569;">Fee Head Selection</label>
+        <div style="display:flex;flex-wrap:wrap;gap:15px;margin-top:6px;">
+          <label class="check-row"><input type="checkbox" class="pay-head-opt" value="Tuition" checked> Tuition Fee</label>
+          <label class="check-row"><input type="checkbox" class="pay-head-opt" value="Transport" checked> Transport Fee</label>
+          <label class="check-row"><input type="checkbox" class="pay-head-opt" value="Annual" checked> Annual Fee</label>
+          <label class="check-row"><input type="checkbox" class="pay-head-opt" value="Admission" checked> Admission Fee</label>
+        </div>
+      </div>
+
       <br>
       <button class="success" onclick="collectPayment()">Collect Payment</button>
     </div>
+
     <div class="card">
       <h2>Payment History</h2>
       <div class="table-wrap">
         <table>
           <thead>
-            <tr><th>Date</th><th>Student</th><th>Admission</th><th>Amount</th><th>Mode</th><th>Receipt</th><th>Action</th></tr>
+            <tr>
+              <th>Date</th>
+              <th>Student</th>
+              <th>Admission</th>
+              <th>Amount</th>
+              <th>Mode</th>
+              <th>Receipt</th>
+              <th>Action</th>
+            </tr>
           </thead>
           <tbody id="paymentTable"></tbody>
         </table>
@@ -319,8 +454,12 @@ th{background:#eef3f8}
         <div class="field">
           <label>Type</label>
           <select id="adjustmentType">
-            <option>Discount</option><option>Scholarship</option><option>Concession</option>
-            <option>Waiver</option><option>Fine</option><option>Other</option>
+            <option>Discount</option>
+            <option>Scholarship</option>
+            <option>Concession</option>
+            <option>Waiver</option>
+            <option>Fine</option>
+            <option>Other</option>
           </select>
         </div>
         <div class="field">
@@ -336,12 +475,21 @@ th{background:#eef3f8}
       <br>
       <button class="warning" onclick="saveAdjustment()">Save Adjustment</button>
     </div>
+
     <div class="card">
       <h2>Adjustment History</h2>
       <div class="table-wrap">
         <table>
           <thead>
-            <tr><th>Date</th><th>Student</th><th>Admission</th><th>Type</th><th>Direction</th><th>Amount</th><th>Reason</th></tr>
+            <tr>
+              <th>Date</th>
+              <th>Student</th>
+              <th>Admission</th>
+              <th>Type</th>
+              <th>Direction</th>
+              <th>Amount</th>
+              <th>Reason</th>
+            </tr>
           </thead>
           <tbody id="adjustmentTable"></tbody>
         </table>
@@ -361,12 +509,20 @@ th{background:#eef3f8}
       <br>
       <button class="danger" onclick="saveRefund()">Create Refund</button>
     </div>
+
     <div class="card">
       <h2>Refund History</h2>
       <div class="table-wrap">
         <table>
           <thead>
-            <tr><th>Date</th><th>Student</th><th>Admission</th><th>Amount</th><th>Reason</th><th>Status</th></tr>
+            <tr>
+              <th>Date</th>
+              <th>Student</th>
+              <th>Admission</th>
+              <th>Amount</th>
+              <th>Reason</th>
+              <th>Status</th>
+            </tr>
           </thead>
           <tbody id="refundTable"></tbody>
         </table>
@@ -381,7 +537,15 @@ th{background:#eef3f8}
       <div class="table-wrap">
         <table>
           <thead>
-            <tr><th>Receipt</th><th>Date</th><th>Student</th><th>Admission</th><th>Amount</th><th>Mode</th><th>Action</th></tr>
+            <tr>
+              <th>Receipt</th>
+              <th>Date</th>
+              <th>Student</th>
+              <th>Admission</th>
+              <th>Amount</th>
+              <th>Mode</th>
+              <th>Action</th>
+            </tr>
           </thead>
           <tbody id="receiptTable"></tbody>
         </table>
@@ -393,18 +557,19 @@ th{background:#eef3f8}
   <div id="reports" class="section">
     <div class="card">
       <h2>Fee Reports</h2>
-      <button class="primary" onclick="printDues()">🖨️ Print Class Dues</button>
-      <button class="success" onclick="printDemandBill()">🧾 Print Demand Bills</button>
-      <button class="success" onclick="printCollection()">🖨️ Print Collection</button>
+      <button class="primary" onclick="printDues()">Print Class Dues</button>
+      <button class="success" onclick="printDemandBill()">Print Demand Bills</button>
+      <button class="success" onclick="printCollection()">Print Collection</button>
       <button class="secondary" onclick="exportPaymentsCSV()">Export Payments CSV</button>
     </div>
+
     <div class="card">
       <h2>Fee Summary</h2>
       <div class="info-grid">
-        <div class="info-box"><small>Total Demand</small><strong id="reportDemand">₹0</strong></div>
-        <div class="info-box"><small>Total Collection</small><strong id="reportCollection">₹0</strong></div>
-        <div class="info-box"><small>Total Adjustment</small><strong id="reportAdjustment">₹0</strong></div>
-        <div class="info-box"><small>Total Due</small><strong id="reportDue">₹0</strong></div>
+        <div class="info-box"><small>Total Demand</small><strong id="reportDemand">Rs 0</strong></div>
+        <div class="info-box"><small>Total Collection</small><strong id="reportCollection">Rs 0</strong></div>
+        <div class="info-box"><small>Total Adjustment</small><strong id="reportAdjustment">Rs 0</strong></div>
+        <div class="info-box"><small>Total Due</small><strong id="reportDue">Rs 0</strong></div>
       </div>
     </div>
   </div>
@@ -415,7 +580,7 @@ th{background:#eef3f8}
   <div class="modal-box">
     <div class="modal-head">
       <h2>Collect Student Fee</h2>
-      <button class="close" onclick="closeModal('paymentModal')">×</button>
+      <button class="close" onclick="closeModal('paymentModal')">x</button>
     </div>
     <div id="modalStudentInfo"></div>
     <div class="grid">
@@ -423,12 +588,22 @@ th{background:#eef3f8}
       <div class="field">
         <label>Payment Mode</label>
         <select id="modalMode">
-          <option>Cash</option><option>UPI</option><option>Bank Transfer</option><option>Cheque</option><option>Online</option>
+          <option>Cash</option>
+          <option>UPI</option>
+          <option>Bank Transfer</option>
+          <option>Cheque</option>
+          <option>Online</option>
         </select>
       </div>
-      <div class="field"><label>Month</label><input type="month" id="modalMonth" value="2026-09"></div>
+      <div class="field"><label>Month</label><input type="month" id="modalMonth"></div>
       <div class="field"><label>Receipt Number</label><input id="modalReceipt"></div>
     </div>
+
+    <div style="margin-top:12px;">
+      <label style="font-size:13px;font-weight:bold;color:#475569;">Fee Head Selection</label>
+      <div style="display:flex;flex-wrap:wrap;gap:15px;margin-top:6px;" id="modalHeadOptions"></div>
+    </div>
+
     <br>
     <button class="success" onclick="saveModalPayment()">Save Payment</button>
   </div>

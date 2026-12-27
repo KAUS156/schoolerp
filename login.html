@@ -1,361 +1,211 @@
-
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-  <meta charset="UTF-8">
-
-  <meta
-    name="viewport"
-    content="width=device-width, initial-scale=1.0"
-  >
-
-  <title>HPS Admin Login</title>
-
-  <style>
-
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-      font-family: Arial, Helvetica, sans-serif;
-    }
-
-    body {
-      min-height: 100vh;
-
-      display: flex;
-      align-items: center;
-      justify-content: center;
-
-      padding: 20px;
-
-      background:
-        linear-gradient(
-          135deg,
-          #172554 0%,
-          #1d4ed8 50%,
-          #2563eb 100%
-        );
-    }
-
-
-    .login-container {
-      width: 100%;
-      max-width: 430px;
-    }
-
-
-    .login-card {
-      background: #ffffff;
-
-      border-radius: 20px;
-
-      padding: 35px;
-
-      box-shadow:
-        0 20px 60px
-        rgba(0, 0, 0, 0.25);
-    }
-
-
-    .school-logo {
-      width: 82px;
-      height: 82px;
-
-      margin: 0 auto 16px;
-
-      border-radius: 50%;
-
-      background:
-        linear-gradient(
-          135deg,
-          #1d4ed8,
-          #172554
-        );
-
-      color: #ffffff;
-
-      display: flex;
-      align-items: center;
-      justify-content: center;
-
-      font-size: 27px;
-      font-weight: 800;
-
-      box-shadow:
-        0 8px 20px
-        rgba(29, 78, 216, 0.30);
-    }
-
-
-    h1 {
-      text-align: center;
-
-      color: #172033;
-
-      font-size: 24px;
-
-      margin-bottom: 7px;
-    }
-
-
-    .subtitle {
-      text-align: center;
-
-      color: #64748b;
-
-      margin-bottom: 28px;
-
-      font-size: 14px;
-    }
-
-
-    .form-group {
-      margin-bottom: 19px;
-    }
-
-
-    label {
-      display: block;
-
-      margin-bottom: 7px;
-
-      color: #334155;
-
-      font-weight: 700;
-
-      font-size: 14px;
-    }
-
-
-    input {
-      width: 100%;
-
-      padding: 14px;
-
-      border:
-        1px solid
-        #cbd5e1;
-
-      border-radius: 10px;
-
-      outline: none;
-
-      font-size: 15px;
-
-      background: #ffffff;
-
-      transition: 0.2s;
-    }
-
-
-    input:focus {
-      border-color: #2563eb;
-
-      box-shadow:
-        0 0 0 3px
-        rgba(37, 99, 235, 0.12);
-    }
-
-
-    .login-button {
-      width: 100%;
-
-      border: none;
-
-      border-radius: 10px;
-
-      padding: 14px;
-
-      background: #2563eb;
-
-      color: #ffffff;
-
-      font-size: 16px;
-
-      font-weight: 700;
-
-      cursor: pointer;
-
-      margin-top: 7px;
-
-      transition: 0.2s;
-    }
-
-
-    .login-button:hover {
-      background: #1d4ed8;
-    }
-
-
-    .login-button:disabled {
-      background: #94a3b8;
-
-      cursor: not-allowed;
-    }
-
-
-    #message {
-      min-height: 24px;
-
-      margin-top: 18px;
-
-      text-align: center;
-
-      font-size: 14px;
-
-      line-height: 1.5;
-
-      font-weight: 600;
-    }
-
-
-    .footer-text {
-      text-align: center;
-
-      color: #64748b;
-
-      font-size: 12px;
-
-      margin-top: 23px;
-    }
-
-
-    .project-info {
-      margin-top: 14px;
-
-      text-align: center;
-
-      font-size: 11px;
-
-      color: #94a3b8;
-    }
-
-
-    @media (max-width: 480px) {
-
-      .login-card {
-        padding: 26px 20px;
-      }
-
-      h1 {
-        font-size: 21px;
-      }
-
-    }
-
-  </style>
-
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Login - Himalayan Public School</title>
+
+<style>
+*{
+  box-sizing:border-box;
+  margin:0;
+  padding:0;
+  font-family:'Segoe UI',Arial,Helvetica,sans-serif;
+}
+
+body{
+  min-height:100vh;
+  background:linear-gradient(135deg,#0b2d5c,#1d4ed8);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:20px;
+}
+
+.login-box{
+  background:white;
+  width:100%;
+  max-width:440px;
+  border-radius:18px;
+  padding:36px 32px;
+  box-shadow:0 20px 60px rgba(0,0,0,.3);
+}
+
+.logo-wrap{
+  text-align:center;
+  margin-bottom:18px;
+}
+
+.logo-wrap img{
+  width:82px;
+  height:82px;
+  border-radius:50%;
+  border:3px solid #c9a227;
+  padding:3px;
+  background:white;
+  object-fit:contain;
+}
+
+.login-box h1{
+  text-align:center;
+  font-size:22px;
+  color:#0b2d5c;
+  font-weight:800;
+  letter-spacing:.5px;
+}
+
+.login-box .sub{
+  text-align:center;
+  font-size:13px;
+  color:#64748b;
+  margin-top:4px;
+  margin-bottom:24px;
+}
+
+.role-tabs{
+  display:flex;
+  background:#eef2f7;
+  border-radius:10px;
+  padding:4px;
+  margin-bottom:20px;
+}
+
+.role-tab{
+  flex:1;
+  border:none;
+  background:transparent;
+  padding:10px;
+  border-radius:8px;
+  font-size:13.5px;
+  font-weight:700;
+  color:#475569;
+  cursor:pointer;
+  transition:.15s;
+}
+
+.role-tab.active{
+  background:#1d4ed8;
+  color:white;
+  box-shadow:0 3px 10px rgba(29,78,216,.3);
+}
+
+.field{
+  margin-bottom:14px;
+}
+
+.field label{
+  display:block;
+  font-size:12px;
+  font-weight:800;
+  color:#475569;
+  text-transform:uppercase;
+  letter-spacing:.4px;
+  margin-bottom:6px;
+}
+
+.field input{
+  width:100%;
+  padding:12px 14px;
+  border:1.5px solid #d6deea;
+  border-radius:9px;
+  font-size:14px;
+  outline:none;
+  transition:.15s;
+}
+
+.field input:focus{
+  border-color:#1d4ed8;
+  box-shadow:0 0 0 3px rgba(29,78,216,.12);
+}
+
+.login-btn{
+  width:100%;
+  border:none;
+  background:#1d4ed8;
+  color:white;
+  padding:13px;
+  border-radius:9px;
+  font-size:14.5px;
+  font-weight:700;
+  cursor:pointer;
+  margin-top:6px;
+  transition:.15s;
+}
+
+.login-btn:hover:not(:disabled){background:#173ea8;}
+.login-btn:disabled{opacity:.6;cursor:not-allowed;}
+
+.message{
+  display:none;
+  padding:11px 14px;
+  border-radius:8px;
+  font-size:13px;
+  font-weight:600;
+  text-align:center;
+  margin-top:14px;
+}
+
+.message.show{display:block;}
+.message.error{background:#fee2e2;color:#991b1b;}
+.message.success{background:#dcfce7;color:#166534;}
+
+.hint{
+  margin-top:18px;
+  text-align:center;
+  font-size:11.5px;
+  color:#94a3b8;
+  line-height:1.7;
+}
+
+.hint b{color:#475569;}
+
+@media(max-width:480px){
+  .login-box{padding:26px 20px;}
+  .logo-wrap img{width:70px;height:70px;}
+  .login-box h1{font-size:19px;}
+}
+</style>
 </head>
-
-
 <body>
 
+<div class="login-box">
 
-  <div class="login-container">
-
-    <div class="login-card">
-
-
-      <div class="school-logo">
-        HPS
-      </div>
-
-
-      <h1>
-        Himalayan Public School
-      </h1>
-
-
-      <p class="subtitle">
-        Administrator Login
-      </p>
-
-
-      <form id="loginForm">
-
-
-        <div class="form-group">
-
-          <label for="email">
-            Admin Email
-          </label>
-
-          <input
-            type="email"
-            id="email"
-            name="email"
-            value="admin@hpschool.com"
-            placeholder="Enter admin email"
-            autocomplete="username"
-            required
-          >
-
-        </div>
-
-
-        <div class="form-group">
-
-          <label for="password">
-            Password
-          </label>
-
-          <input
-            type="password"
-            id="password"
-            name="password"
-            placeholder="Enter admin password"
-            autocomplete="current-password"
-            required
-          >
-
-        </div>
-
-
-        <button
-          type="submit"
-          id="loginButton"
-          class="login-button"
-        >
-          Login
-        </button>
-
-
-        <p
-          id="message"
-          aria-live="polite"
-        ></p>
-
-
-      </form>
-
-
-      <p class="footer-text">
-        Himalayan Public School
-        Management System © 2026
-      </p>
-
-
-      <div class="project-info">
-        Secure Administrator Access
-      </div>
-
-
-    </div>
-
+  <div class="logo-wrap">
+    <img id="schoolLogo" src="" alt="School Logo">
   </div>
 
+  <h1>Himalayan Public School</h1>
+  <p class="sub">ERP Portal Login</p>
 
-  <!-- IMPORTANT:
-       login.js is inside js folder -->
+  <div class="role-tabs">
+    <button type="button" class="role-tab active" data-role="admin" id="tabAdmin">Admin Login</button>
+    <button type="button" class="role-tab" data-role="teacher" id="tabTeacher">Teacher Login</button>
+  </div>
 
-  <script
-    type="module"
-    src="./js/login.js"
-  ></script>
+  <form id="loginForm">
+    <div class="field">
+      <label id="userIdLabel">Admin Email</label>
+      <input id="loginId" type="text" placeholder="Enter email or ID" autocomplete="username" required>
+    </div>
 
+    <div class="field">
+      <label>Password</label>
+      <input id="loginPassword" type="password" placeholder="Enter password" autocomplete="current-password" required>
+    </div>
+
+    <button type="submit" class="login-btn" id="loginBtn">Login</button>
+  </form>
+
+  <div id="message" class="message"></div>
+
+  <p class="hint">
+    <b>Admin:</b> Admin email &amp; password (Firebase Auth)<br>
+    <b>Teacher:</b> Teacher ID (loginId) &amp; password
+  </p>
+
+</div>
+
+<script type="module" src="./js/login.js"></script>
 
 </body>
-
 </html>

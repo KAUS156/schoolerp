@@ -1,7 +1,6 @@
 // =====================================================
 // HPS FEES MANAGEMENT ERP
-// COMPLETE FULL JS (Transport always included)
-// Session: 2026-27
+// FULL WORKING CODE - Session: 2026-27
 // =====================================================
 
 import { db, auth } from "../firebase.js";
@@ -39,7 +38,7 @@ const SESSION = "2026-27";
 
 onAuthStateChanged(auth, async (user) => {
   if (!user) {
-    showMessage("Admin login नहीं है। पहले login करें।", "error");
+    showMessage("Admin login nahi hai. Pehle login karein.", "error");
     setTimeout(() => {
       window.location.href = "login.html";
     }, 1500);
@@ -50,12 +49,12 @@ onAuthStateChanged(auth, async (user) => {
     await loadAllData();
   } catch (error) {
     console.error("Fees loading error:", error);
-    showMessage("Fees data load नहीं हो पाया: " + error.message, "error");
+    showMessage("Fees data load nahi ho paya: " + error.message, "error");
   }
 });
 
 // =====================================================
-// LOAD ALL DATA + AUTO DEMAND
+// LOAD ALL DATA
 // =====================================================
 
 async function loadAllData() {
@@ -68,9 +67,13 @@ async function loadAllData() {
     loadRefunds()
   ]);
 
-  // Automatic demand creation
-  await autoGenerateAllDemands();
+  // Purane/adhure demands ko reconcile karo
+  await syncAutoDemands();
 
+  refreshAllUI();
+}
+
+function refreshAllUI() {
   updateDashboard();
   renderStructures();
   renderDemandTable();
@@ -78,10 +81,11 @@ async function loadAllData() {
   renderAdjustments();
   renderRefunds();
   renderReceipts();
+  loadDues();
 }
 
 // =====================================================
-// LOAD FUNCTIONS
+// LOAD FUNCTIONS (Flexible field names)
 // =====================================================
 
 async function loadStudents() {
@@ -93,7 +97,7 @@ async function loadStudents() {
     const active =
       data.active !== false &&
       data.deleted !== true &&
-      data.status !== "Deleted";
+      String(data.status || "").toLowerCase() !== "deleted";
 
     if (active) {
       students.push({ id: d.id, ...data });
@@ -163,7 +167,7 @@ function num(value) {
 }
 
 function money(value) {
-  return "₹" + num(value).toLocaleString("en-IN");
+  return "Rs " + num(value).toLocaleString("en-IN");
 }
 
 function escapeHTML(value) {
@@ -185,32 +189,66 @@ function studentClass(student) {
     student?.className ||
       student?.class ||
       student?.admissionClass ||
+      student?.class_name ||
       ""
   ).trim();
 }
 
 function studentName(student) {
-  return student?.studentName || student?.name || student?.fullName || "";
+  return (
+    student?.studentName ||
+    student?.name ||
+    student?.fullName ||
+    student?.student_name ||
+    ""
+  );
+}
+
+function studentFather(student) {
+  return (
+    student?.fatherName ||
+    student?.father ||
+    student?.fathersName ||
+    student?.guardianName ||
+    student?.guardian ||
+    ""
+  );
 }
 
 function admissionNumber(student) {
-  return (
+  return String(
     student?.admissionNumber ||
-    student?.admissionNo ||
-    student?.admission ||
-    ""
-  );
+      student?.admissionNo ||
+      student?.admission_no ||
+      student?.admission ||
+      ""
+  ).trim();
 }
 
 function studentSection(student) {
   return String(student?.section || "").trim();
 }
 
+function norm(value) {
+  return String(value || "").trim().toLowerCase();
+}
+
 function findStudent(admissionNo) {
-  const value = String(admissionNo || "").trim().toLowerCase();
-  return students.find(
-    (s) => String(admissionNumber(s)).trim().toLowerCase() === value
-  );
+  const value = norm(admissionNo);
+  if (!value) return null;
+  return students.find((s) => norm(admissionNumber(s)) === value) || null;
+}
+
+function searchStudents(query) {
+  const q = norm(query);
+  if (!q) return [];
+  return students.filter((s) => {
+    return (
+      norm(admissionNumber(s)).includes(q) ||
+      norm(studentName(s)).includes(q) ||
+      norm(studentFather(s)).includes(q)
+    );
+  });
 }
 
 function isActiveStudentId(studentId) {
@@ -218,12 +256,14 @@ function isActiveStudentId(studentId) {
 }
 
 function getStructure(className, session = SESSION) {
-  const target = String(className || "").trim().toLowerCase();
-  return structures.find((s) => {
-    const sClass = String(s.className || s.class || "").trim().toLowerCase();
-    const sSession = String(s.session || "").trim();
-    return sClass === target && sSession === String(session).trim();
-  });
+  const target = norm(className);
+  return (
+    structures.find((s) => {
+      const sClass = norm(s.className || s.class || s.class_name);
+      const sSession = String(s.session || "").trim();
+      return sClass === target && sSession === String(session).trim();
+    }) || null
+  );
 }
 
 function isValidDemand(demand) {
@@ -244,27 +284,51 @@ function demandExists(studentId, head, period, session) {
   );
 }
 
+function annualAlreadyExists(studentId, session) {
+  return demands.some(
+    (d) =>
+      String(d.studentId) === String(studentId) &&
+      String(d.head) === "Annual" &&
+      String(d.session || SESSION) === String(session)
+  );
+}
+
+function getMonthKey(date = new Date()) {
+  return date.toISOString().slice(0, 7);
+}
+
+function monthLabel(period) {
+  const p = String(period || "");
+  if (/^\d{4}-\d{2}$/.test(p)) {
+    const [y, m] = p.split("-");
+    const names = [
+      "January","February","March","April","May","June",
+      "July","August","September","October","November","December"
+    ];
+    return names[Number(m) - 1] + " " + y;
+  }
+  return p || "-";
+}
+
 // =====================================================
-// AUTOMATIC DEMAND (Admission + Annual + Current Month)
-// Transport ALWAYS included
+// AUTO DEMAND GENERATION
 // =====================================================
 
-async function autoGenerateAllDemands() {
-  const currentMonth = new Date().toISOString().slice(0, 7);
+async function syncAutoDemands() {
+  const currentMonth = getMonthKey();
   let created = 0;
 
   for (const student of students) {
     const cls = studentClass(student);
     const structure = getStructure(cls, SESSION);
 
-    if (!structure) {
-      console.warn("No fee structure for class:", cls);
-      continue;
-    }
+    // Agar structure nahi mila to bhi student ke liye skip
+    if (!structure) continue;
 
     const common = {
       studentId: student.id,
       studentName: studentName(student),
+      fatherName: studentFather(student),
       admissionNumber: admissionNumber(student),
       className: cls,
       section: studentSection(student),
@@ -290,9 +354,9 @@ async function autoGenerateAllDemands() {
       created++;
     }
 
-    // 2. Annual Fee (one time)
+    // 2. Annual Fee (only once)
     const annual = num(structure.annualFee);
-    if (annual > 0 && !demandExists(student.id, "Annual", SESSION, SESSION)) {
+    if (annual > 0 && !annualAlreadyExists(student.id, SESSION)) {
       await addDoc(collection(db, "feeDemands"), {
         ...common,
         head: "Annual",
@@ -323,7 +387,7 @@ async function autoGenerateAllDemands() {
       created++;
     }
 
-    // 4. Current Month Transport (ALWAYS - no hasTransport check)
+    // 4. Current Month Transport (ALWAYS)
     const transport = num(structure.transportFee);
     if (
       transport > 0 &&
@@ -344,7 +408,6 @@ async function autoGenerateAllDemands() {
 
   if (created > 0) {
     await loadDemands();
-    console.log("Auto-created demands:", created);
   }
 }
 
@@ -365,7 +428,7 @@ window.showTab = function (tabId, button) {
 };
 
 // =====================================================
-// SAVE FEE STRUCTURE
+// FEE STRUCTURE
 // =====================================================
 
 window.saveFeeStructure = async function () {
@@ -375,7 +438,7 @@ window.saveFeeStructure = async function () {
     const className = document.getElementById("structureClass")?.value || "";
 
     if (!session || !className) {
-      alert("Session और Class select करें।");
+      alert("Session aur Class select karein.");
       return;
     }
 
@@ -399,36 +462,29 @@ window.saveFeeStructure = async function () {
 
     const existing = structures.find(
       (s) =>
-        String(s.className || "").trim().toLowerCase() ===
-          className.trim().toLowerCase() &&
+        norm(s.className || s.class) === norm(className) &&
         String(s.session || "").trim() === session
     );
 
     if (existing) {
       await updateDoc(doc(db, "feeStructures", existing.id), data);
-      showMessage("Fee Structure updated successfully.", "success");
+      showMessage("Fee Structure updated.", "success");
     } else {
       data.createdAt = serverTimestamp();
       await addDoc(collection(db, "feeStructures"), data);
-      showMessage("Fee Structure saved successfully.", "success");
+      showMessage("Fee Structure saved.", "success");
     }
 
     await loadStructures();
     renderStructures();
+    await syncAutoDemands();
 
-    // Structure save होने के बाद auto demand दोबारा चला दें
-    await autoGenerateAllDemands();
-    updateDashboard();
-    renderDemandTable();
+    refreshAllUI();
   } catch (error) {
     console.error(error);
     showMessage(error.message, "error");
   }
 };
-
-// =====================================================
-// RENDER / DELETE STRUCTURE
-// =====================================================
 
 function renderStructures() {
   const tbody = document.getElementById("structureTable");
@@ -471,7 +527,7 @@ function renderStructures() {
 }
 
 window.deleteStructure = async function (id) {
-  if (!confirm("Fee structure delete करें?")) return;
+  if (!confirm("Fee structure delete karein?")) return;
   try {
     await deleteDoc(doc(db, "feeStructures", id));
     await loadStructures();
@@ -483,18 +539,17 @@ window.deleteStructure = async function (id) {
 };
 
 // =====================================================
-// MANUAL GENERATE MONTHLY (Transport always)
+// MANUAL MONTHLY GENERATE
 // =====================================================
 
 window.generateMonthlyDemand = async function () {
-  const session =
-    document.getElementById("demandSession")?.value || SESSION;
+  const session = document.getElementById("demandSession")?.value || SESSION;
   const classFilter = document.getElementById("demandClass")?.value || "";
   const sectionFilter = document.getElementById("demandSection")?.value || "";
   const month = document.getElementById("demandMonth")?.value || "";
 
   if (!month) {
-    alert("Month select करें।");
+    alert("Month select karein.");
     return;
   }
 
@@ -502,13 +557,13 @@ window.generateMonthlyDemand = async function () {
     const cls = studentClass(student);
     const section = studentSection(student);
     return (
-      (!classFilter || cls.toLowerCase() === classFilter.toLowerCase()) &&
+      (!classFilter || norm(cls) === norm(classFilter)) &&
       (!sectionFilter || section === sectionFilter)
     );
   });
 
   if (!filtered.length) {
-    alert("इस selection में कोई active student नहीं मिला।");
+    alert("Is selection me koi active student nahi mila.");
     return;
   }
 
@@ -521,6 +576,7 @@ window.generateMonthlyDemand = async function () {
     const common = {
       studentId: student.id,
       studentName: studentName(student),
+      fatherName: studentFather(student),
       admissionNumber: admissionNumber(student),
       className: studentClass(student),
       section: studentSection(student),
@@ -528,12 +584,8 @@ window.generateMonthlyDemand = async function () {
       createdAt: serverTimestamp()
     };
 
-    // Tuition
     const tuition = num(structure.tuitionFee);
-    if (
-      tuition > 0 &&
-      !demandExists(student.id, "Tuition", month, session)
-    ) {
+    if (tuition > 0 && !demandExists(student.id, "Tuition", month, session)) {
       await addDoc(collection(db, "feeDemands"), {
         ...common,
         head: "Tuition",
@@ -546,12 +598,8 @@ window.generateMonthlyDemand = async function () {
       created++;
     }
 
-    // Transport (ALWAYS)
     const transport = num(structure.transportFee);
-    if (
-      transport > 0 &&
-      !demandExists(student.id, "Transport", month, session)
-    ) {
+    if (transport > 0 && !demandExists(student.id, "Transport", month, session)) {
       await addDoc(collection(db, "feeDemands"), {
         ...common,
         head: "Transport",
@@ -566,18 +614,16 @@ window.generateMonthlyDemand = async function () {
   }
 
   await loadDemands();
-  renderDemandTable();
-  updateDashboard();
+  refreshAllUI();
   showMessage(`${created} monthly demand records created.`, "success");
 };
 
 // =====================================================
-// MANUAL GENERATE ANNUAL
+// MANUAL ANNUAL GENERATE
 // =====================================================
 
 window.generateAnnualDemand = async function () {
-  const session =
-    document.getElementById("demandSession")?.value || SESSION;
+  const session = document.getElementById("demandSession")?.value || SESSION;
   const classFilter = document.getElementById("demandClass")?.value || "";
   const sectionFilter = document.getElementById("demandSection")?.value || "";
 
@@ -585,17 +631,18 @@ window.generateAnnualDemand = async function () {
     const cls = studentClass(student);
     const section = studentSection(student);
     return (
-      (!classFilter || cls.toLowerCase() === classFilter.toLowerCase()) &&
+      (!classFilter || norm(cls) === norm(classFilter)) &&
       (!sectionFilter || section === sectionFilter)
     );
   });
 
   if (!filtered.length) {
-    alert("इस selection में कोई active student नहीं मिला।");
+    alert("Is selection me koi active student nahi mila.");
     return;
   }
 
   let created = 0;
+  let skipped = 0;
 
   for (const student of filtered) {
     const structure = getStructure(studentClass(student), session);
@@ -604,11 +651,15 @@ window.generateAnnualDemand = async function () {
     const annual = num(structure.annualFee);
     if (annual <= 0) continue;
 
-    if (demandExists(student.id, "Annual", session, session)) continue;
+    if (annualAlreadyExists(student.id, session)) {
+      skipped++;
+      continue;
+    }
 
     await addDoc(collection(db, "feeDemands"), {
       studentId: student.id,
       studentName: studentName(student),
+      fatherName: studentFather(student),
       admissionNumber: admissionNumber(student),
       className: studentClass(student),
       section: studentSection(student),
@@ -625,29 +676,444 @@ window.generateAnnualDemand = async function () {
   }
 
   await loadDemands();
-  renderDemandTable();
-  updateDashboard();
-  showMessage(`${created} annual demand records created.`, "success");
+  refreshAllUI();
+  showMessage(
+    `${created} annual demand created. ${skipped} already existed (skipped).`,
+    "success"
+  );
 };
 
 // =====================================================
-// APPLY PAYMENT / ADJUSTMENT TO DEMANDS (FIFO)
+// STUDENT SUMMARY / DUE CALCULATION (Reconciled)
 // =====================================================
 
-async function applyToDemands(studentId, amount) {
+function getStudentDemandSummary(studentId) {
+  const student = students.find((s) => String(s.id) === String(studentId));
+  const list = getValidDemands().filter(
+    (d) => String(d.studentId) === String(studentId)
+  );
+
+  let admissionDue = 0;
+  let annualDue = 0;
+  let tuitionDue = 0;
+  let transportDue = 0;
+  let otherDue = 0;
+  let totalDue = 0;
+  let totalDemand = 0;
+  let totalPaid = 0;
+
+  const monthMap = {};
+
+  list.forEach((d) => {
+    const amount = num(d.amount);
+    const paid = num(d.paid);
+    const due = Math.max(0, amount - paid);
+
+    totalDemand += amount;
+    totalPaid += paid;
+    totalDue += due;
+
+    if (d.head === "Admission") admissionDue += due;
+    else if (d.head === "Annual") annualDue += due;
+    else if (d.head === "Tuition") tuitionDue += due;
+    else if (d.head === "Transport") transportDue += due;
+    else otherDue += due;
+
+    if (d.head === "Tuition" || d.head === "Transport") {
+      const key = String(d.period || "");
+      if (!monthMap[key]) {
+        monthMap[key] = { period: key, tuition: 0, transport: 0, due: 0 };
+      }
+      if (d.head === "Tuition") monthMap[key].tuition += due;
+      if (d.head === "Transport") monthMap[key].transport += due;
+      monthMap[key].due += due;
+    }
+  });
+
+  // Safety: Agar kisi student ke paas koi demand record hi nahi hai,
+  // lekin structure hai, to due calculate karo (bina DB write kiye) - dashboard/dues me 0 na dikhe
+  if (list.length === 0 && student) {
+    const structure = getStructure(studentClass(student), SESSION);
+    if (structure) {
+      const currentMonth = getMonthKey();
+      const a = num(structure.admissionFee);
+      const an = num(structure.annualFee);
+      const t = num(structure.tuitionFee);
+      const tr = num(structure.transportFee);
+
+      admissionDue = a;
+      annualDue = an;
+      tuitionDue = t;
+      transportDue = tr;
+      totalDemand = a + an + t + tr;
+      totalDue = totalDemand;
+
+      if (t > 0 || tr > 0) {
+        monthMap[currentMonth] = {
+          period: currentMonth,
+          tuition: t,
+          transport: tr,
+          due: t + tr
+        };
+      }
+    }
+  }
+
+  return {
+    admissionDue,
+    annualDue,
+    tuitionDue,
+    transportDue,
+    otherDue,
+    totalDue,
+    totalDemand,
+    totalPaid,
+    months: Object.values(monthMap).sort((a, b) =>
+      String(a.period).localeCompare(String(b.period))
+    )
+  };
+}
+
+function getStudentDue(studentId) {
+  return getStudentDemandSummary(studentId).totalDue;
+}
+
+// =====================================================
+// RENDER DEMAND TABLE
+// =====================================================
+
+function renderDemandTable() {
+  const tbody = document.getElementById("demandTable");
+  if (!tbody) return;
+
+  const valid = getValidDemands();
+
+  if (!valid.length) {
+    tbody.innerHTML = `<tr><td colspan="9" class="empty">No demand records found. Student add karke ya Fee Structure save karke auto generate karein.</td></tr>`;
+    return;
+  }
+
+  const rows = [...valid].sort((a, b) =>
+    String(a.studentName || "").localeCompare(String(b.studentName || ""))
+  );
+
+  tbody.innerHTML = rows
+    .map((d) => {
+      const amount = num(d.amount);
+      const paid = num(d.paid);
+      const due = Math.max(0, amount - paid);
+      const status = due <= 0 ? "Paid" : paid > 0 ? "Partial" : "Due";
+      const periodShow =
+        d.head === "Tuition" || d.head === "Transport"
+          ? monthLabel(d.period)
+          : d.period;
+
+      return `
+<tr>
+  <td>${escapeHTML(d.studentName)}</td>
+  <td>${escapeHTML(d.admissionNumber)}</td>
+  <td>${escapeHTML(d.className)}</td>
+  <td>${escapeHTML(d.head)}</td>
+  <td>${escapeHTML(periodShow)}</td>
+  <td>${money(amount)}</td>
+  <td>${money(paid)}</td>
+  <td>${money(due)}</td>
+  <td>
+    <span class="badge ${
+      status === "Paid" ? "green" : status === "Partial" ? "orange" : "red"
+    }">${status}</span>
+  </td>
+</tr>`;
+    })
+    .join("");
+}
+
+// =====================================================
+// CLASS-WISE DUES
+// =====================================================
+
+window.loadDues = function () {
+  const classFilter = document.getElementById("duesClass")?.value || "";
+  const sectionFilter = document.getElementById("duesSection")?.value || "";
+  const search =
+    document.getElementById("duesSearch")?.value?.trim().toLowerCase() || "";
+
+  let list = students.map((student) => {
+    const summary = getStudentDemandSummary(student.id);
+    return {
+      studentId: student.id,
+      studentName: studentName(student),
+      fatherName: studentFather(student),
+      admissionNumber: admissionNumber(student),
+      className: studentClass(student),
+      section: studentSection(student),
+      annual: summary.annualDue + summary.admissionDue,
+      monthly: summary.tuitionDue + summary.transportDue,
+      other: summary.otherDue,
+      total: summary.totalDue
+    };
+  });
+
+  if (classFilter) {
+    list = list.filter((x) => norm(x.className) === norm(classFilter));
+  }
+  if (sectionFilter) {
+    list = list.filter((x) => x.section === sectionFilter);
+  }
+  list = list.filter((x) => x.total > 0);
+
+  if (search) {
+    list = list.filter(
+      (x) =>
+        String(x.studentName).toLowerCase().includes(search) ||
+        String(x.admissionNumber).toLowerCase().includes(search) ||
+        String(x.fatherName).toLowerCase().includes(search)
+    );
+  }
+
+  const tbody = document.getElementById("duesTable");
+  if (!tbody) return;
+
+  if (!list.length) {
+    tbody.innerHTML = `<tr><td colspan="8" class="empty">No dues found.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = list
+    .map((x) => {
+      return `
+<tr>
+  <td>${escapeHTML(x.studentName)}</td>
+  <td>${escapeHTML(x.admissionNumber)}</td>
+  <td>${escapeHTML(x.className)}${
+        x.section ? " / " + escapeHTML(x.section) : ""
+      }</td>
+  <td>${money(x.annual)}</td>
+  <td>${money(x.monthly)}</td>
+  <td>${money(x.other)}</td>
+  <td><strong>${money(x.total)}</strong></td>
+  <td>
+    <button class="success small" onclick="openPaymentForStudent('${escapeHTML(
+      x.admissionNumber
+    )}')">Collect</button>
+  </td>
+</tr>`;
+    })
+    .join("");
+};
+
+// =====================================================
+// PAYMENT MODAL — with Month + Head options
+// =====================================================
+
+window.openPaymentForStudent = function (admissionNo) {
+  const student = findStudent(admissionNo);
+  if (!student) {
+    alert("Student nahi mila.");
+    return;
+  }
+  renderPaymentModal(student);
+};
+
+function renderPaymentModal(student) {
+  currentStudentForPayment = student;
+  const summary = getStudentDemandSummary(student.id);
+
+  const monthRows = summary.months.length
+    ? summary.months
+        .map(
+          (m) => `
+<tr>
+  <td>${escapeHTML(monthLabel(m.period))}</td>
+  <td>${money(m.tuition)}</td>
+  <td>${money(m.transport)}</td>
+  <td><strong>${money(m.due)}</strong></td>
+</tr>`
+        )
+        .join("")
+    : `<tr><td colspan="4" class="empty">Koi monthly due nahi.</td></tr>`;
+
+  const info = document.getElementById("modalStudentInfo");
+  if (info) {
+    info.innerHTML = `
+<div class="student-summary">
+  <div class="summary-box"><span>Student</span><strong>${escapeHTML(
+    studentName(student)
+  )}</strong></div>
+  <div class="summary-box"><span>Father Name</span><strong>${escapeHTML(
+    studentFather(student)
+  )}</strong></div>
+  <div class="summary-box"><span>Admission</span><strong>${escapeHTML(
+    admissionNumber(student)
+  )}</strong></div>
+  <div class="summary-box"><span>Class</span><strong>${escapeHTML(
+    studentClass(student)
+  )}</strong></div>
+  <div class="summary-box"><span>Total Due</span><strong>${money(
+    summary.totalDue
+  )}</strong></div>
+</div>
+
+<div class="breakdown">
+  <h3>Due Breakdown</h3>
+  <div class="student-summary">
+    <div class="summary-box"><span>Admission Due</span><strong>${money(
+      summary.admissionDue
+    )}</strong></div>
+    <div class="summary-box"><span>Annual Due</span><strong>${money(
+      summary.annualDue
+    )}</strong></div>
+    <div class="summary-box"><span>Tuition Due</span><strong>${money(
+      summary.tuitionDue
+    )}</strong></div>
+    <div class="summary-box"><span>Transport Due</span><strong>${money(
+      summary.transportDue
+    )}</strong></div>
+  </div>
+
+  <h3>Month-wise Due</h3>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Month</th><th>Tuition</th><th>Transport</th><th>Total Due</th></tr>
+      </thead>
+      <tbody>${monthRows}</tbody>
+    </table>
+  </div>
+</div>`;
+  }
+
+  // Payment options (Head checkboxes)
+  const opt = document.getElementById("modalHeadOptions");
+  if (opt) {
+    opt.innerHTML = `
+<label class="check-row"><input type="checkbox" class="head-opt" value="Tuition" checked> Tuition Fee</label>
+<label class="check-row"><input type="checkbox" class="head-opt" value="Transport" checked> Transport Fee</label>
+<label class="check-row"><input type="checkbox" class="head-opt" value="Annual" checked> Annual Fee</label>
+<label class="check-row"><input type="checkbox" class="head-opt" value="Admission" checked> Admission Fee</label>
+`;
+  }
+
+  const amountEl = document.getElementById("modalAmount");
+  if (amountEl) amountEl.value = "";
+
+  const receiptEl = document.getElementById("modalReceipt");
+  if (receiptEl) receiptEl.value = generateReceiptNumber();
+
+  const monthEl = document.getElementById("modalMonth");
+  if (monthEl) monthEl.value = getMonthKey();
+
+  document.getElementById("paymentModal")?.classList.add("show");
+}
+
+window.closeModal = function (id) {
+  document.getElementById(id)?.classList.remove("show");
+};
+
+function generateReceiptNumber() {
+  return "HPS-" + Date.now();
+}
+
+// =====================================================
+// COLLECTION TAB STUDENT SEARCH
+// =====================================================
+
+window.searchPaymentStudent = function () {
+  const query = document.getElementById("paymentSearch")?.value || "";
+  const results = searchStudents(query);
+  const box = document.getElementById("paymentSearchResults");
+  if (!box) return;
+
+  if (!query.trim()) {
+    box.innerHTML = "";
+    return;
+  }
+
+  if (!results.length) {
+    box.innerHTML = `<div class="empty">Koi student nahi mila.</div>`;
+    return;
+  }
+
+  box.innerHTML = results
+    .slice(0, 10)
+    .map((s) => {
+      const due = getStudentDue(s.id);
+      return `
+<div class="search-item" onclick="selectPaymentStudent('${escapeHTML(
+        admissionNumber(s)
+      )}')">
+  <div>
+    <strong>${escapeHTML(studentName(s))}</strong>
+    <div class="muted">Admission: ${escapeHTML(
+      admissionNumber(s)
+    )} | Father: ${escapeHTML(studentFather(s))}</div>
+    <div class="muted">Class: ${escapeHTML(studentClass(s))}</div>
+  </div>
+  <div>
+    <strong>${money(due)}</strong>
+    <div class="muted">Due</div>
+  </div>
+</div>`;
+    })
+    .join("");
+};
+
+window.selectPaymentStudent = function (admissionNo) {
+  const student = findStudent(admissionNo);
+  if (!student) return;
+
+  currentStudentForPayment = student;
+
+  const admEl = document.getElementById("paymentAdmission");
+  if (admEl) admEl.value = admissionNumber(student);
+
+  const box = document.getElementById("paymentSearchResults");
+  if (box) box.innerHTML = "";
+
+  const summary = getStudentDemandSummary(student.id);
+  const info = document.getElementById("paymentStudentInfo");
+  if (info) {
+    info.innerHTML = `
+<div class="student-summary">
+  <div class="summary-box"><span>Student</span><strong>${escapeHTML(
+    studentName(student)
+  )}</strong></div>
+  <div class="summary-box"><span>Father</span><strong>${escapeHTML(
+    studentFather(student)
+  )}</strong></div>
+  <div class="summary-box"><span>Class</span><strong>${escapeHTML(
+    studentClass(student)
+  )}</strong></div>
+  <div class="summary-box"><span>Total Due</span><strong>${money(
+    summary.totalDue
+  )}</strong></div>
+</div>`;
+  }
+};
+
+// =====================================================
+// PAYMENT ALLOCATION (with head filter)
+// =====================================================
+
+async function applyToDemands(studentId, amount, allowedHeads = null) {
   let remaining = num(amount);
+  const allocated = [];
 
   const studentDemands = getValidDemands()
     .filter((d) => String(d.studentId) === String(studentId))
     .sort((a, b) => {
-      const aAnnual = a.head === "Annual" || a.head === "Admission" ? 1 : 0;
-      const bAnnual = b.head === "Annual" || b.head === "Admission" ? 1 : 0;
-      if (aAnnual !== bAnnual) return aAnnual - bAnnual;
+      const aPriority = a.head === "Admission" || a.head === "Annual" ? 0 : 1;
+      const bPriority = b.head === "Admission" || b.head === "Annual" ? 0 : 1;
+      if (aPriority !== bPriority) return aPriority - bPriority;
       return String(a.period || "").localeCompare(String(b.period || ""));
     });
 
   for (const demand of studentDemands) {
     if (remaining <= 0) break;
+
+    if (allowedHeads && allowedHeads.length && !allowedHeads.includes(demand.head)) {
+      continue;
+    }
 
     const currentPaid = num(demand.paid);
     const amountDue = Math.max(0, num(demand.amount) - currentPaid);
@@ -663,262 +1129,174 @@ async function applyToDemands(studentId, amount) {
       status: newDue <= 0 ? "Paid" : "Partial"
     });
 
+    allocated.push({
+      head: demand.head,
+      period: demand.period,
+      amount: allocate
+    });
+
     remaining -= allocate;
   }
 
-  return remaining;
+  return { remaining, allocated };
 }
 
 // =====================================================
-// RENDER DEMAND TABLE
+// SAVE PAYMENT (Modal)
 // =====================================================
-
-function renderDemandTable() {
-  const tbody = document.getElementById("demandTable");
-  if (!tbody) return;
-
-  const valid = getValidDemands();
-
-  if (!valid.length) {
-    tbody.innerHTML = `<tr><td colspan="9" class="empty">No demand records found.</td></tr>`;
-    return;
-  }
-
-  const rows = [...valid].sort((a, b) =>
-    String(a.studentName || "").localeCompare(String(b.studentName || ""))
-  );
-
-  tbody.innerHTML = rows
-    .map((d) => {
-      const amount = num(d.amount);
-      const paid = num(d.paid);
-      const due = Math.max(0, amount - paid);
-      const status = due <= 0 ? "Paid" : paid > 0 ? "Partial" : "Due";
-
-      return `
-<tr>
-  <td>${escapeHTML(d.studentName)}</td>
-  <td>${escapeHTML(d.admissionNumber)}</td>
-  <td>${escapeHTML(d.className)}</td>
-  <td>${escapeHTML(d.head)}</td>
-  <td>${escapeHTML(d.period)}</td>
-  <td>${money(amount)}</td>
-  <td>${money(paid)}</td>
-  <td>${money(due)}</td>
-  <td>
-    <span class="badge ${
-      status === "Paid" ? "green" : status === "Partial" ? "orange" : "red"
-    }">${status}</span>
-  </td>
-</tr>`;
-    })
-    .join("");
-}
-
-// =====================================================
-// GET STUDENT DUE
-// =====================================================
-
-function getStudentDue(studentId) {
-  return getValidDemands()
-    .filter((d) => String(d.studentId) === String(studentId))
-    .reduce(
-      (sum, d) => sum + Math.max(0, num(d.amount) - num(d.paid)),
-      0
-    );
-}
-
-// =====================================================
-// LOAD DUES
-// =====================================================
-
-window.loadDues = function () {
-  const classFilter = document.getElementById("duesClass")?.value || "";
-  const sectionFilter = document.getElementById("duesSection")?.value || "";
-  const search =
-    document.getElementById("duesSearch")?.value?.trim().toLowerCase() || "";
-
-  const map = {};
-
-  getValidDemands().forEach((d) => {
-    const cls = d.className || "";
-    const section = d.section || "";
-
-    if (classFilter && cls.toLowerCase() !== classFilter.toLowerCase()) return;
-    if (sectionFilter && section !== sectionFilter) return;
-
-    const key = d.studentId || d.admissionNumber;
-    if (!map[key]) {
-      map[key] = {
-        studentId: d.studentId,
-        studentName: d.studentName,
-        admissionNumber: d.admissionNumber,
-        className: cls,
-        section,
-        annual: 0,
-        monthly: 0,
-        other: 0
-      };
-    }
-
-    const due = Math.max(0, num(d.amount) - num(d.paid));
-
-    if (d.head === "Annual" || d.head === "Admission") {
-      map[key].annual += due;
-    } else if (d.head === "Tuition" || d.head === "Transport") {
-      map[key].monthly += due;
-    } else {
-      map[key].other += due;
-    }
-  });
-
-  let list = Object.values(map).filter(
-    (x) => x.annual + x.monthly + x.other > 0
-  );
-
-  if (search) {
-    list = list.filter(
-      (x) =>
-        String(x.studentName).toLowerCase().includes(search) ||
-        String(x.admissionNumber).toLowerCase().includes(search)
-    );
-  }
-
-  const tbody = document.getElementById("duesTable");
-  if (!tbody) return;
-
-  if (!list.length) {
-    tbody.innerHTML = `<tr><td colspan="8" class="empty">No dues found.</td></tr>`;
-    return;
-  }
-
-  tbody.innerHTML = list
-    .map((x) => {
-      const total = x.annual + x.monthly + x.other;
-      return `
-<tr>
-  <td>${escapeHTML(x.studentName)}</td>
-  <td>${escapeHTML(x.admissionNumber)}</td>
-  <td>${escapeHTML(x.className)}${
-        x.section ? " / " + escapeHTML(x.section) : ""
-      }</td>
-  <td>${money(x.annual)}</td>
-  <td>${money(x.monthly)}</td>
-  <td>${money(x.other)}</td>
-  <td><strong>${money(total)}</strong></td>
-  <td>
-    <button class="success small" onclick="openPaymentForStudent('${escapeHTML(
-      x.admissionNumber
-    )}')">Collect</button>
-  </td>
-</tr>`;
-    })
-    .join("");
-};
-
-// =====================================================
-// PAYMENT MODAL
-// =====================================================
-
-window.openPaymentForStudent = function (admissionNo) {
-  const student = findStudent(admissionNo);
-  if (!student) {
-    alert("Student नहीं मिला।");
-    return;
-  }
-
-  currentStudentForPayment = student;
-
-  const info = document.getElementById("modalStudentInfo");
-  if (info) {
-    info.innerHTML = `
-<div class="student-summary">
-  <div class="summary-box"><span>Student</span><strong>${escapeHTML(
-    studentName(student)
-  )}</strong></div>
-  <div class="summary-box"><span>Admission</span><strong>${escapeHTML(
-    admissionNumber(student)
-  )}</strong></div>
-  <div class="summary-box"><span>Class</span><strong>${escapeHTML(
-    studentClass(student)
-  )}</strong></div>
-  <div class="summary-box"><span>Total Due</span><strong>${money(
-    getStudentDue(student.id)
-  )}</strong></div>
-</div>`;
-  }
-
-  const amountEl = document.getElementById("modalAmount");
-  if (amountEl) amountEl.value = "";
-
-  const receiptEl = document.getElementById("modalReceipt");
-  if (receiptEl) receiptEl.value = generateReceiptNumber();
-
-  document.getElementById("paymentModal")?.classList.add("show");
-};
-
-window.closeModal = function (id) {
-  document.getElementById(id)?.classList.remove("show");
-};
-
-function generateReceiptNumber() {
-  return "HPS-" + Date.now();
-}
 
 window.saveModalPayment = async function () {
   if (!currentStudentForPayment) {
-    alert("Student select करें।");
+    alert("Student select karein.");
     return;
   }
 
   const amount = num(document.getElementById("modalAmount")?.value);
   if (amount <= 0) {
-    alert("Valid amount डालें।");
+    alert("Valid amount daalein.");
     return;
   }
 
   const mode = document.getElementById("modalMode")?.value || "Cash";
   const receipt =
     document.getElementById("modalReceipt")?.value || generateReceiptNumber();
-  const month = document.getElementById("modalMonth")?.value || "";
+  const month = document.getElementById("modalMonth")?.value || getMonthKey();
 
+  const checkedHeads = Array.from(
+    document.querySelectorAll(".head-opt:checked")
+  ).map((el) => el.value);
+
+  await savePaymentInternal(
+    currentStudentForPayment,
+    amount,
+    mode,
+    receipt,
+    month,
+    "",
+    checkedHeads
+  );
+  closeModal("paymentModal");
+};
+
+// =====================================================
+// COLLECT PAYMENT (Collection tab)
+// =====================================================
+
+window.collectPayment = async function () {
+  const admission =
+    document.getElementById("paymentAdmission")?.value.trim() || "";
+  const amount = num(document.getElementById("paymentAmount")?.value);
+
+  if (!admission || amount <= 0) {
+    alert("Admission number aur amount daalein.");
+    return;
+  }
+
+  let student = findStudent(admission);
+  if (!student) {
+    const results = searchStudents(admission);
+    if (results.length === 1) student = results[0];
+  }
+  if (!student) {
+    alert("Student nahi mila.");
+    return;
+  }
+
+  const mode = document.getElementById("paymentMode")?.value || "Cash";
+  const receipt =
+    document.getElementById("receiptNo")?.value || generateReceiptNumber();
+  const month = document.getElementById("paymentMonth")?.value || getMonthKey();
+  const remarks = document.getElementById("paymentRemarks")?.value || "";
+
+  const checkedHeads = Array.from(
+    document.querySelectorAll(".pay-head-opt:checked")
+  ).map((el) => el.value);
+
+  await savePaymentInternal(
+    student,
+    amount,
+    mode,
+    receipt,
+    month,
+    remarks,
+    checkedHeads.length ? checkedHeads : null
+  );
+
+  ["paymentAdmission", "paymentAmount", "receiptNo", "paymentRemarks"].forEach(
+    (id) => {
+      const el = document.getElementById(id);
+      if (el) el.value = "";
+    }
+  );
+  const info = document.getElementById("paymentStudentInfo");
+  if (info) info.innerHTML = "";
+};
+
+// =====================================================
+// SAVE PAYMENT INTERNAL (Common)
+// =====================================================
+
+async function savePaymentInternal(
+  student,
+  amount,
+  mode,
+  receipt,
+  month,
+  remarks,
+  allowedHeads = null
+) {
   try {
+    await loadDemands();
+
+    // Agar student ke demands nahi hain (purana data), pehle generate karo
+    const existing = getValidDemands().filter(
+      (d) => String(d.studentId) === String(student.id)
+    );
+    if (!existing.length) {
+      await createDemandsForStudent(student);
+      await loadDemands();
+    }
+
+    const { remaining, allocated } = await applyToDemands(
+      student.id,
+      amount,
+      allowedHeads
+    );
+
+    const breakdownStr = allocated
+      .map(
+        (a) =>
+          `${a.head} (${a.head === "Tuition" || a.head === "Transport" ? monthLabel(a.period) : a.period}): ${money(a.amount)}`
+      )
+      .join(" | ");
+
     await addDoc(collection(db, "feePayments"), {
-      studentId: currentStudentForPayment.id,
-      studentName: studentName(currentStudentForPayment),
-      admissionNumber: admissionNumber(currentStudentForPayment),
-      className: studentClass(currentStudentForPayment),
-      section: studentSection(currentStudentForPayment),
+      studentId: student.id,
+      studentName: studentName(student),
+      fatherName: studentFather(student),
+      admissionNumber: admissionNumber(student),
+      className: studentClass(student),
+      section: studentSection(student),
       session: SESSION,
       amount,
       mode,
       receiptNo: receipt,
       month,
+      remarks: remarks || "",
+      breakdown: breakdownStr,
+      allocations: allocated,
+      unallocated: remaining,
       createdAt: serverTimestamp()
     });
 
     await loadDemands();
-    const remaining = await applyToDemands(
-      currentStudentForPayment.id,
-      amount
-    );
-
     await loadPayments();
-    await loadDemands();
 
-    renderDemandTable();
-    renderPayments();
-    renderReceipts();
-    loadDues();
-    updateDashboard();
-
-    closeModal("paymentModal");
+    refreshAllUI();
 
     if (remaining > 0) {
       showMessage(
-        `Payment ${money(amount)} collected. Extra ${money(
-          remaining
-        )} left unallocated.`,
+        `Payment ${money(amount)} collected. Extra ${money(remaining)} unallocated.`,
         "success"
       );
     } else {
@@ -931,75 +1309,50 @@ window.saveModalPayment = async function () {
     console.error(error);
     showMessage(error.message, "error");
   }
-};
+}
 
-// =====================================================
-// DIRECT COLLECTION
-// =====================================================
+// Helper: Kisi student ke liye demands banado (agar missing ho)
+async function createDemandsForStudent(student) {
+  const cls = studentClass(student);
+  const structure = getStructure(cls, SESSION);
+  if (!structure) return;
 
-window.collectPayment = async function () {
-  const admission =
-    document.getElementById("paymentAdmission")?.value.trim() || "";
-  const amount = num(document.getElementById("paymentAmount")?.value);
+  const currentMonth = getMonthKey();
+  const common = {
+    studentId: student.id,
+    studentName: studentName(student),
+    fatherName: studentFather(student),
+    admissionNumber: admissionNumber(student),
+    className: cls,
+    section: studentSection(student),
+    session: SESSION,
+    createdAt: serverTimestamp()
+  };
 
-  if (!admission || amount <= 0) {
-    alert("Admission number और amount डालें।");
-    return;
-  }
-
-  const student = findStudent(admission);
-  if (!student) {
-    alert("Student नहीं मिला।");
-    return;
-  }
-
-  currentStudentForPayment = student;
-
-  try {
-    await addDoc(collection(db, "feePayments"), {
-      studentId: student.id,
-      studentName: studentName(student),
-      admissionNumber: admissionNumber(student),
-      className: studentClass(student),
-      section: studentSection(student),
-      session: SESSION,
+  const addIfMissing = async (head, period, amount) => {
+    if (amount <= 0) return;
+    if (demandExists(student.id, head, period, SESSION)) return;
+    await addDoc(collection(db, "feeDemands"), {
+      ...common,
+      head,
+      period,
       amount,
-      mode: document.getElementById("paymentMode")?.value || "Cash",
-      receiptNo:
-        document.getElementById("receiptNo")?.value || generateReceiptNumber(),
-      month: document.getElementById("paymentMonth")?.value || "",
-      remarks: document.getElementById("paymentRemarks")?.value || "",
-      createdAt: serverTimestamp()
+      paid: 0,
+      due: amount,
+      status: "Due"
     });
+  };
 
-    await loadDemands();
-    await applyToDemands(student.id, amount);
-
-    await loadPayments();
-    await loadDemands();
-
-    renderPayments();
-    renderReceipts();
-    renderDemandTable();
-    loadDues();
-    updateDashboard();
-
-    showMessage("Payment successfully collected.", "success");
-
-    ["paymentAdmission", "paymentAmount", "receiptNo", "paymentRemarks"].forEach(
-      (id) => {
-        const el = document.getElementById(id);
-        if (el) el.value = "";
-      }
-    );
-  } catch (error) {
-    console.error(error);
-    showMessage(error.message, "error");
+  await addIfMissing("Admission", SESSION, num(structure.admissionFee));
+  if (!annualAlreadyExists(student.id, SESSION)) {
+    await addIfMissing("Annual", SESSION, num(structure.annualFee));
   }
-};
+  await addIfMissing("Tuition", currentMonth, num(structure.tuitionFee));
+  await addIfMissing("Transport", currentMonth, num(structure.transportFee));
+}
 
 // =====================================================
-// RENDER PAYMENTS & RECEIPTS
+// RENDER PAYMENTS / RECEIPTS
 // =====================================================
 
 function renderPayments() {
@@ -1038,6 +1391,11 @@ function renderReceipts() {
   const tbody = document.getElementById("receiptTable");
   if (!tbody) return;
 
+  if (!payments.length) {
+    tbody.innerHTML = `<tr><td colspan="7" class="empty">No receipts found.</td></tr>`;
+    return;
+  }
+
   tbody.innerHTML = [...payments]
     .reverse()
     .map((p) => {
@@ -1054,7 +1412,7 @@ function renderReceipts() {
   <td>${money(p.amount)}</td>
   <td>${escapeHTML(p.mode)}</td>
   <td>
-    <button class="success small" onclick="printReceipt('${p.id}')">🖨️ Print</button>
+    <button class="success small" onclick="printReceipt('${p.id}')">Print</button>
   </td>
 </tr>`;
     })
@@ -1062,15 +1420,49 @@ function renderReceipts() {
 }
 
 // =====================================================
-// PRINT RECEIPT
+// PRINT RECEIPT (Full breakdown + remaining due + date)
 // =====================================================
 
 window.printReceipt = function (paymentId) {
   const payment = payments.find((p) => p.id === paymentId);
   if (!payment) {
-    alert("Receipt नहीं मिली।");
+    alert("Receipt nahi mili.");
     return;
   }
+
+  const student = students.find(
+    (s) => String(s.id) === String(payment.studentId)
+  );
+
+  const summary = student ? getStudentDemandSummary(student.id) : null;
+
+  const dateStr = payment.createdAt?.toDate
+    ? payment.createdAt.toDate().toLocaleDateString("en-IN")
+    : new Date().toLocaleDateString("en-IN");
+
+  let allocationRows = "";
+  if (Array.isArray(payment.allocations) && payment.allocations.length) {
+    allocationRows = payment.allocations
+      .map(
+        (a) => `
+<tr>
+  <td>${escapeHTML(a.head)}</td>
+  <td>${escapeHTML(
+    a.head === "Tuition" || a.head === "Transport"
+      ? monthLabel(a.period)
+      : a.period
+  )}</td>
+  <td>${money(a.amount)}</td>
+</tr>`
+      )
+      .join("");
+  } else if (payment.breakdown) {
+    allocationRows = `<tr><td colspan="3">${escapeHTML(payment.breakdown)}</td></tr>`;
+  } else {
+    allocationRows = `<tr><td colspan="3">-</td></tr>`;
+  }
+
+  const dueAfter = summary ? summary.totalDue : 0;
 
   const html = `
 <!DOCTYPE html>
@@ -1079,16 +1471,17 @@ window.printReceipt = function (paymentId) {
 <meta charset="UTF-8">
 <title>Fee Receipt</title>
 <style>
-body{font-family:Arial,sans-serif;padding:20px;}
-.receipt{width:700px;max-width:100%;margin:auto;border:2px solid #111;padding:25px;}
+body{font-family:Arial,sans-serif;padding:20px;color:#111;}
+.receipt{width:760px;max-width:100%;margin:auto;border:2px solid #111;padding:25px;}
 .header{text-align:center;border-bottom:1px solid #333;padding-bottom:15px;}
 .header h1{margin:0;}
 .info{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:20px 0;}
-.box{border:1px solid #aaa;padding:9px;}
-table{width:100%;border-collapse:collapse;}
-th,td{border:1px solid #777;padding:10px;}
+.box{border:1px solid #aaa;padding:9px;font-size:14px;}
+table{width:100%;border-collapse:collapse;margin-top:10px;}
+th,td{border:1px solid #777;padding:9px;font-size:14px;text-align:left;}
+th{background:#f2f2f2;}
 .amount{font-size:22px;font-weight:bold;}
-.sign{display:flex;justify-content:space-between;margin-top:60px;}
+.sign{display:flex;justify-content:space-between;margin-top:60px;font-size:14px;}
 </style>
 </head>
 <body>
@@ -1098,25 +1491,161 @@ th,td{border:1px solid #777;padding:10px;}
     <p>Chakia, East Champaran, Bihar</p>
     <h3>FEE PAYMENT RECEIPT</h3>
   </div>
+
   <div class="info">
     <div class="box"><strong>Student</strong><br>${escapeHTML(payment.studentName)}</div>
+    <div class="box"><strong>Father Name</strong><br>${escapeHTML(
+      payment.fatherName || (student ? studentFather(student) : "")
+    )}</div>
     <div class="box"><strong>Admission No.</strong><br>${escapeHTML(payment.admissionNumber)}</div>
     <div class="box"><strong>Class</strong><br>${escapeHTML(payment.className)}</div>
     <div class="box"><strong>Session</strong><br>${escapeHTML(payment.session || SESSION)}</div>
     <div class="box"><strong>Receipt No.</strong><br>${escapeHTML(payment.receiptNo)}</div>
+    <div class="box"><strong>Date</strong><br>${escapeHTML(dateStr)}</div>
     <div class="box"><strong>Payment Mode</strong><br>${escapeHTML(payment.mode)}</div>
   </div>
+
+  <h3>Payment Details (Kis-kis cheez ka paisa)</h3>
   <table>
-    <tr><th>Payment Period</th><td>${escapeHTML(payment.month || "")}</td></tr>
-    <tr><th>Amount Paid</th><td class="amount">${money(payment.amount)}</td></tr>
+    <thead>
+      <tr><th>Fee Head</th><th>Period / Month</th><th>Amount Paid</th></tr>
+    </thead>
+    <tbody>
+      ${allocationRows}
+      <tr>
+        <th colspan="2">Total Received</th>
+        <th class="amount">${money(payment.amount)}</th>
+      </tr>
+    </tbody>
   </table>
+
+  ${
+    summary
+      ? `
+  <h3 style="margin-top:20px;">Current Due Summary</h3>
+  <table>
+    <tr><th>Admission Due</th><td>${money(summary.admissionDue)}</td></tr>
+    <tr><th>Annual Due</th><td>${money(summary.annualDue)}</td></tr>
+    <tr><th>Tuition Due</th><td>${money(summary.tuitionDue)}</td></tr>
+    <tr><th>Transport Due</th><td>${money(summary.transportDue)}</td></tr>
+    <tr><th>Total Remaining Due</th><td><strong>${money(dueAfter)}</strong></td></tr>
+  </table>`
+      : ""
+  }
+
   <p style="margin-top:20px;">Amount received successfully.</p>
+
   <div class="sign">
     <div>Parent Signature</div>
     <div>Accountant</div>
     <div>Principal</div>
   </div>
 </div>
+<script>window.onload=function(){window.print();};<\/script>
+</body>
+</html>`;
+
+  openPrintWindow(html);
+};
+
+// =====================================================
+// DEMAND BILL PRINT
+// =====================================================
+
+window.printDemandBill = function () {
+  const session = document.getElementById("demandSession")?.value || SESSION;
+  const classFilter = document.getElementById("demandClass")?.value || "";
+  const sectionFilter = document.getElementById("demandSection")?.value || "";
+
+  let list = students.filter((student) => {
+    const cls = studentClass(student);
+    const section = studentSection(student);
+    return (
+      (!classFilter || norm(cls) === norm(classFilter)) &&
+      (!sectionFilter || section === sectionFilter)
+    );
+  });
+
+  if (!list.length) {
+    alert("Is selection me koi student nahi mila.");
+    return;
+  }
+
+  const blocks = list
+    .map((student) => {
+      const summary = getStudentDemandSummary(student.id);
+      const demandList = getValidDemands().filter(
+        (d) => String(d.studentId) === String(student.id)
+      );
+
+      const rows = demandList.length
+        ? demandList
+            .map((d) => {
+              const due = Math.max(0, num(d.amount) - num(d.paid));
+              const periodShow =
+                d.head === "Tuition" || d.head === "Transport"
+                  ? monthLabel(d.period)
+                  : d.period;
+              return `
+<tr>
+  <td>${escapeHTML(d.head)}</td>
+  <td>${escapeHTML(periodShow)}</td>
+  <td>${money(d.amount)}</td>
+  <td>${money(d.paid)}</td>
+  <td>${money(due)}</td>
+</tr>`;
+            })
+            .join("")
+        : `<tr><td colspan="5">No demand records</td></tr>`;
+
+      return `
+<div class="bill">
+  <div class="bill-head">
+    <h2>HIMALAYAN PUBLIC SCHOOL</h2>
+    <p>Chakia, East Champaran, Bihar | Session: ${escapeHTML(session)}</p>
+    <h3>FEE DEMAND BILL</h3>
+  </div>
+  <div class="bill-info">
+    <div><strong>Student:</strong> ${escapeHTML(studentName(student))}</div>
+    <div><strong>Father:</strong> ${escapeHTML(studentFather(student))}</div>
+    <div><strong>Admission:</strong> ${escapeHTML(admissionNumber(student))}</div>
+    <div><strong>Class:</strong> ${escapeHTML(studentClass(student))}${
+        studentSection(student) ? " / " + escapeHTML(studentSection(student)) : ""
+      }</div>
+  </div>
+  <table>
+    <thead>
+      <tr><th>Head</th><th>Period</th><th>Amount</th><th>Paid</th><th>Due</th></tr>
+    </thead>
+    <tbody>${rows}</tbody>
+    <tfoot>
+      <tr><th colspan="4">Total Due</th><th>${money(summary.totalDue)}</th></tr>
+    </tfoot>
+  </table>
+</div>`;
+    })
+    .join("");
+
+  const html = `
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Demand Bills</title>
+<style>
+body{font-family:Arial,sans-serif;padding:20px;color:#111;}
+.bill{border:1px solid #333;padding:20px;margin-bottom:25px;page-break-inside:avoid;}
+.bill-head{text-align:center;border-bottom:1px solid #333;padding-bottom:10px;margin-bottom:12px;}
+.bill-head h2{margin:0;}
+.bill-info{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:14px;margin-bottom:12px;}
+table{width:100%;border-collapse:collapse;}
+th,td{border:1px solid #777;padding:8px;font-size:13px;text-align:left;}
+th{background:#f2f2f2;}
+tfoot th{font-weight:bold;}
+</style>
+</head>
+<body>
+${blocks}
 <script>window.onload=function(){window.print();};<\/script>
 </body>
 </html>`;
@@ -1136,7 +1665,7 @@ window.searchStudent = function () {
   if (!result) return;
 
   if (!student) {
-    result.innerHTML = `<div class="empty">Student नहीं मिला।</div>`;
+    result.innerHTML = `<div class="empty">Student nahi mila.</div>`;
     return;
   }
 
@@ -1144,29 +1673,70 @@ window.searchStudent = function () {
     (d) => String(d.studentId) === String(student.id)
   );
 
-  const totalDemand = studentDemands.reduce((s, d) => s + num(d.amount), 0);
-  const totalPaid = studentDemands.reduce((s, d) => s + num(d.paid), 0);
-  const totalDue = Math.max(0, totalDemand - totalPaid);
+  const summary = getStudentDemandSummary(student.id);
+
+  const monthRows = summary.months.length
+    ? summary.months
+        .map(
+          (m) => `
+<tr>
+  <td>${escapeHTML(monthLabel(m.period))}</td>
+  <td>${money(m.tuition)}</td>
+  <td>${money(m.transport)}</td>
+  <td><strong>${money(m.due)}</strong></td>
+</tr>`
+        )
+        .join("")
+    : `<tr><td colspan="4" class="empty">Koi monthly due nahi.</td></tr>`;
 
   result.innerHTML = `
 <div class="student-summary">
   <div class="summary-box"><span>Student</span><strong>${escapeHTML(
     studentName(student)
   )}</strong></div>
+  <div class="summary-box"><span>Father Name</span><strong>${escapeHTML(
+    studentFather(student)
+  )}</strong></div>
   <div class="summary-box"><span>Admission No.</span><strong>${escapeHTML(
     admissionNumber(student)
   )}</strong></div>
   <div class="summary-box"><span>Total Demand</span><strong>${money(
-    totalDemand
+    summary.totalDemand
   )}</strong></div>
   <div class="summary-box"><span>Total Paid</span><strong>${money(
-    totalPaid
+    summary.totalPaid
   )}</strong></div>
   <div class="summary-box"><span>Total Due</span><strong>${money(
-    totalDue
+    summary.totalDue
   )}</strong></div>
 </div>
 
+<div class="student-summary">
+  <div class="summary-box"><span>Admission Due</span><strong>${money(
+    summary.admissionDue
+  )}</strong></div>
+  <div class="summary-box"><span>Annual Due</span><strong>${money(
+    summary.annualDue
+  )}</strong></div>
+  <div class="summary-box"><span>Tuition Due</span><strong>${money(
+    summary.tuitionDue
+  )}</strong></div>
+  <div class="summary-box"><span>Transport Due</span><strong>${money(
+    summary.transportDue
+  )}</strong></div>
+</div>
+
+<h3 style="margin-top:15px;">Month-wise Due</h3>
+<div class="table-wrap">
+<table>
+  <thead>
+    <tr><th>Month</th><th>Tuition</th><th>Transport</th><th>Total Due</th></tr>
+  </thead>
+  <tbody>${monthRows}</tbody>
+</table>
+</div>
+
+<h3 style="margin-top:15px;">All Demand Records</h3>
 <div class="table-wrap">
 <table>
   <thead>
@@ -1179,7 +1749,11 @@ window.searchStudent = function () {
         return `
 <tr>
   <td>${escapeHTML(d.head)}</td>
-  <td>${escapeHTML(d.period)}</td>
+  <td>${escapeHTML(
+    d.head === "Tuition" || d.head === "Transport"
+      ? monthLabel(d.period)
+      : d.period
+  )}</td>
   <td>${money(d.amount)}</td>
   <td>${money(d.paid)}</td>
   <td>${money(due)}</td>
@@ -1211,7 +1785,7 @@ window.saveAdjustment = async function () {
 
   const student = findStudent(admission);
   if (!student || amount <= 0) {
-    alert("Student और valid amount डालें।");
+    alert("Student aur valid amount daalein.");
     return;
   }
 
@@ -1236,12 +1810,13 @@ window.saveAdjustment = async function () {
       await addDoc(collection(db, "feeDemands"), {
         studentId: student.id,
         studentName: studentName(student),
+        fatherName: studentFather(student),
         admissionNumber: admissionNumber(student),
         className: studentClass(student),
         section: studentSection(student),
         session: SESSION,
         head: type,
-        period: new Date().toISOString().slice(0, 7),
+        period: getMonthKey(),
         amount,
         paid: 0,
         due: amount,
@@ -1252,11 +1827,7 @@ window.saveAdjustment = async function () {
 
     await loadAdjustments();
     await loadDemands();
-    renderAdjustments();
-    renderDemandTable();
-    loadDues();
-    updateDashboard();
-
+    refreshAllUI();
     showMessage("Adjustment saved and applied to dues.", "success");
   } catch (error) {
     showMessage(error.message, "error");
@@ -1299,7 +1870,7 @@ window.saveRefund = async function () {
 
   const student = findStudent(admission);
   if (!student || amount <= 0) {
-    alert("Student और valid amount डालें।");
+    alert("Student aur valid amount daalein.");
     return;
   }
 
@@ -1348,13 +1919,22 @@ function renderRefunds() {
 }
 
 // =====================================================
-// DASHBOARD
+// DASHBOARD (fixed: demand/due direct from summary)
 // =====================================================
 
 function updateDashboard() {
   const validDemands = getValidDemands();
 
-  const totalDemand = validDemands.reduce((s, d) => s + num(d.amount), 0);
+  // Agar demand records kam hain to summary-based totals use karo
+  let totalDemand = 0;
+  let totalDue = 0;
+
+  students.forEach((student) => {
+    const summary = getStudentDemandSummary(student.id);
+    totalDemand += summary.totalDemand;
+    totalDue += summary.totalDue;
+  });
+
   const totalPaid = payments
     .filter((p) => isActiveStudentId(p.studentId))
     .reduce((s, p) => s + num(p.amount), 0);
@@ -1364,11 +1944,6 @@ function updateDashboard() {
     .reduce((s, a) => {
       return a.direction === "decrease" ? s - num(a.amount) : s + num(a.amount);
     }, 0);
-
-  const totalDue = validDemands.reduce(
-    (s, d) => s + Math.max(0, num(d.amount) - num(d.paid)),
-    0
-  );
 
   setText("statStudents", students.length);
   setText("statDemand", money(totalDemand));
@@ -1390,28 +1965,16 @@ function updateDashboardTable() {
   const map = {};
 
   students.forEach((student) => {
-    const cls = studentClass(student);
-    if (!cls) return;
+    const cls = studentClass(student) || "Unknown";
     if (!map[cls]) {
       map[cls] = { students: 0, demand: 0, paid: 0, adjustment: 0, due: 0 };
     }
     map[cls].students++;
-  });
 
-  getValidDemands().forEach((d) => {
-    const student = students.find((s) => String(s.id) === String(d.studentId));
-    const actualClass = student ? studentClass(student) : d.className || "";
-    if (!actualClass) return;
-
-    if (!map[actualClass]) {
-      map[actualClass] = { students: 0, demand: 0, paid: 0, adjustment: 0, due: 0 };
-    }
-
-    const amount = num(d.amount);
-    const paid = num(d.paid);
-    map[actualClass].demand += amount;
-    map[actualClass].paid += paid;
-    map[actualClass].due += Math.max(0, amount - paid);
+    const summary = getStudentDemandSummary(student.id);
+    map[cls].demand += summary.totalDemand;
+    map[cls].due += summary.totalDue;
+    map[cls].paid += summary.totalPaid;
   });
 
   adjustments
@@ -1419,18 +1982,16 @@ function updateDashboardTable() {
     .forEach((a) => {
       const student = students.find((s) => String(s.id) === String(a.studentId));
       if (!student) return;
-      const cls = studentClass(student);
-      if (!cls || !map[cls]) return;
+      const cls = studentClass(student) || "Unknown";
+      if (!map[cls]) return;
 
       if (a.direction === "decrease") map[cls].adjustment -= num(a.amount);
       else map[cls].adjustment += num(a.amount);
     });
 
-  const entries = Object.entries(map)
-    .filter(([cls, x]) => x.students > 0)
-    .sort(([a], [b]) =>
-      String(a).localeCompare(String(b), undefined, { numeric: true })
-    );
+  const entries = Object.entries(map).sort(([a], [b]) =>
+    String(a).localeCompare(String(b), undefined, { numeric: true })
+  );
 
   if (!entries.length) {
     tbody.innerHTML = `<tr><td colspan="6" class="empty">No active student data found.</td></tr>`;
@@ -1439,7 +2000,7 @@ function updateDashboardTable() {
 
   tbody.innerHTML = entries
     .map(([cls, x]) => {
-      const due = Math.max(0, x.demand - x.paid);
+      const due = Math.max(0, x.due);
       return `
 <tr>
   <td>${escapeHTML(cls)}</td>
@@ -1458,12 +2019,18 @@ function updateDashboardTable() {
 // =====================================================
 
 function updateReports() {
-  const validDemands = getValidDemands();
+  let demand = 0;
+  let due = 0;
+  students.forEach((student) => {
+    const s = getStudentDemandSummary(student.id);
+    demand += s.totalDemand;
+    due += s.totalDue;
+  });
 
-  const demand = validDemands.reduce((s, d) => s + num(d.amount), 0);
   const collection = payments
     .filter((p) => isActiveStudentId(p.studentId))
     .reduce((s, p) => s + num(p.amount), 0);
+
   const adjustment = adjustments
     .filter((a) => isActiveStudentId(a.studentId))
     .reduce(
@@ -1471,10 +2038,6 @@ function updateReports() {
         s + (a.direction === "decrease" ? -num(a.amount) : num(a.amount)),
       0
     );
-  const due = validDemands.reduce(
-    (s, d) => s + Math.max(0, num(d.amount) - num(d.paid)),
-    0
-  );
 
   setText("reportDemand", money(demand));
   setText("reportCollection", money(collection));
@@ -1489,7 +2052,7 @@ function updateReports() {
 function openPrintWindow(html) {
   const win = window.open("", "_blank", "width=1200,height=800");
   if (!win) {
-    alert("Popup blocked है। Browser में popup allow करें।");
+    alert("Popup blocked hai. Browser me popup allow karein.");
     return;
   }
   win.document.open();
@@ -1499,17 +2062,13 @@ function openPrintWindow(html) {
 
 window.printDues = function () {
   loadDues();
-  alert("Class-wise Dues table ready. Use browser Print (Ctrl+P).");
-};
-
-window.printDemandBill = function () {
-  alert("Demand records ready. Use browser Print.");
+  alert("Class-wise Dues table ready. Browser Print (Ctrl+P) use karein.");
 };
 
 window.printCollection = function () {
   const activePayments = payments.filter((p) => isActiveStudentId(p.studentId));
   if (!activePayments.length) {
-    alert("कोई payment record नहीं है।");
+    alert("Koi payment record nahi hai.");
     return;
   }
   console.log("Collection print ready");
@@ -1518,11 +2077,11 @@ window.printCollection = function () {
 window.exportPaymentsCSV = function () {
   const activePayments = payments.filter((p) => isActiveStudentId(p.studentId));
   if (!activePayments.length) {
-    alert("कोई payment record नहीं है।");
+    alert("Koi payment record nahi hai.");
     return;
   }
 
-  let csv = "Date,Student,Admission,Class,Amount,Mode,Receipt\n";
+  let csv = "Date,Student,Father,Admission,Class,Amount,Mode,Receipt,Breakdown\n";
   activePayments.forEach((p) => {
     const date = p.createdAt?.toDate
       ? p.createdAt.toDate().toLocaleDateString("en-IN")
@@ -1530,11 +2089,13 @@ window.exportPaymentsCSV = function () {
     csv += [
       `"${date}"`,
       `"${(p.studentName || "").replace(/"/g, '""')}"`,
+      `"${(p.fatherName || "").replace(/"/g, '""')}"`,
       `"${p.admissionNumber || ""}"`,
       `"${p.className || ""}"`,
       num(p.amount),
       `"${p.mode || ""}"`,
-      `"${p.receiptNo || ""}"`
+      `"${p.receiptNo || ""}"`,
+      `"${(p.breakdown || "").replace(/"/g, '""')}"`
     ].join(",") + "\n";
   });
 
@@ -1561,6 +2122,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
   const header = document.getElementById("headerSession");
   if (header) header.textContent = SESSION;
+
+  const currentMonth = getMonthKey();
+  ["demandMonth", "paymentMonth", "modalMonth"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el && !el.value) el.value = currentMonth;
+  });
 });
 
 // =====================================================

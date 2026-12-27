@@ -3,15 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
 <title>HPS Complete Examination ERP</title>
 
 <style>
-*{
-  margin:0;
-  padding:0;
-  box-sizing:border-box;
-}
+*{margin:0;padding:0;box-sizing:border-box;}
 
 body{
   font-family:Arial,Helvetica,sans-serif;
@@ -20,7 +15,7 @@ body{
 }
 
 header{
-  background:#111827;
+  background:linear-gradient(135deg,#111827,#1f2937);
   color:white;
   padding:18px 25px;
   display:flex;
@@ -30,15 +25,8 @@ header{
   flex-wrap:wrap;
 }
 
-header h1{
-  font-size:24px;
-}
-
-header p{
-  color:#cbd5e1;
-  font-size:13px;
-  margin-top:5px;
-}
+header h1{font-size:24px;}
+header p{color:#cbd5e1;font-size:13px;margin-top:5px;}
 
 button{
   border:none;
@@ -46,68 +34,31 @@ button{
   border-radius:7px;
   cursor:pointer;
   font-weight:bold;
+  transition:.15s;
 }
+button:hover{opacity:.9;}
+button:disabled{opacity:.5;cursor:not-allowed;}
 
-button:hover{
-  opacity:.9;
-}
+.primary{background:#2563eb;color:white;}
+.success{background:#16a34a;color:white;}
+.warning{background:#f59e0b;color:#111827;}
+.danger{background:#dc2626;color:white;}
+.gray{background:#e5e7eb;color:#111827;}
+.dark{background:#374151;color:white;}
 
-.primary{
-  background:#2563eb;
-  color:white;
-}
-
-.success{
-  background:#16a34a;
-  color:white;
-}
-
-.warning{
-  background:#f59e0b;
-  color:#111827;
-}
-
-.danger{
-  background:#dc2626;
-  color:white;
-}
-
-.gray{
-  background:#e5e7eb;
-  color:#111827;
-}
-
-.dark{
-  background:#374151;
-  color:white;
-}
-
-.container{
-  max-width:1600px;
-  margin:auto;
-  padding:22px;
-}
+.container{max-width:1600px;margin:auto;padding:22px;}
 
 .message{
   display:none;
   padding:13px;
   border-radius:8px;
   margin-bottom:18px;
+  font-size:14px;
+  font-weight:600;
 }
-
-.message.show{
-  display:block;
-}
-
-.message.success-message{
-  background:#dcfce7;
-  color:#166534;
-}
-
-.message.error-message{
-  background:#fee2e2;
-  color:#991b1b;
-}
+.message.show{display:block;}
+.message.success-message{background:#dcfce7;color:#166534;}
+.message.error-message{background:#fee2e2;color:#991b1b;}
 
 .stats{
   display:grid;
@@ -122,16 +73,8 @@ button:hover{
   border-radius:12px;
   box-shadow:0 4px 15px rgba(0,0,0,.06);
 }
-
-.stat small{
-  color:#64748b;
-}
-
-.stat strong{
-  display:block;
-  font-size:28px;
-  margin-top:8px;
-}
+.stat small{color:#64748b;font-size:12px;}
+.stat strong{display:block;font-size:28px;margin-top:8px;color:#2563eb;}
 
 .tabs{
   display:flex;
@@ -139,24 +82,11 @@ button:hover{
   gap:8px;
   margin-bottom:20px;
 }
+.tab{background:#e2e8f0;color:#111827;}
+.tab.active{background:#2563eb;color:white;}
 
-.tab{
-  background:#e2e8f0;
-  color:#111827;
-}
-
-.tab.active{
-  background:#2563eb;
-  color:white;
-}
-
-.panel{
-  display:none;
-}
-
-.panel.active{
-  display:block;
-}
+.panel{display:none;}
+.panel.active{display:block;}
 
 .card{
   background:white;
@@ -165,50 +95,36 @@ button:hover{
   margin-bottom:20px;
   box-shadow:0 4px 15px rgba(0,0,0,.06);
 }
-
-.card h2{
-  font-size:20px;
-  margin-bottom:18px;
-}
+.card h2{font-size:20px;margin-bottom:18px;}
 
 .form-grid{
   display:grid;
   grid-template-columns:repeat(4,1fr);
   gap:15px;
 }
-
 .form-group label{
   display:block;
   font-size:13px;
   font-weight:bold;
   margin-bottom:7px;
+  color:#334155;
 }
 
-input,
-select,
-textarea{
+input,select,textarea{
   width:100%;
   padding:11px;
   border:1px solid #cbd5e1;
   border-radius:7px;
   outline:none;
   background:white;
+  font-size:14px;
 }
-
-input:focus,
-select:focus,
-textarea:focus{
+input:focus,select:focus,textarea:focus{
   border-color:#2563eb;
+  box-shadow:0 0 0 3px rgba(37,99,235,.1);
 }
-
-textarea{
-  min-height:90px;
-  resize:vertical;
-}
-
-.full{
-  grid-column:1/-1;
-}
+textarea{min-height:90px;resize:vertical;}
+.full{grid-column:1/-1;}
 
 .buttons{
   display:flex;
@@ -217,28 +133,26 @@ textarea{
   margin-top:18px;
 }
 
-.table-wrap{
-  overflow-x:auto;
-}
+.table-wrap{overflow-x:auto;}
 
 table{
   width:100%;
   border-collapse:collapse;
   min-width:1200px;
 }
-
 th{
   background:#e2e8f0;
   padding:12px;
   text-align:left;
   font-size:13px;
+  white-space:nowrap;
 }
-
 td{
   padding:11px;
   border-top:1px solid #e5e7eb;
   font-size:13px;
 }
+tr:hover{background:#f8fbff;}
 
 .empty{
   text-align:center;
@@ -252,32 +166,13 @@ td{
   border-radius:20px;
   font-size:11px;
   font-weight:bold;
+  white-space:nowrap;
 }
-
-.upcoming{
-  background:#dbeafe;
-  color:#1d4ed8;
-}
-
-.completed{
-  background:#dcfce7;
-  color:#166534;
-}
-
-.cancelled{
-  background:#fee2e2;
-  color:#991b1b;
-}
-
-.pass{
-  background:#dcfce7;
-  color:#166534;
-}
-
-.fail{
-  background:#fee2e2;
-  color:#991b1b;
-}
+.upcoming{background:#dbeafe;color:#1d4ed8;}
+.completed{background:#dcfce7;color:#166534;}
+.cancelled{background:#fee2e2;color:#991b1b;}
+.pass{background:#dcfce7;color:#166534;}
+.fail{background:#fee2e2;color:#991b1b;}
 
 .filter-grid{
   display:grid;
@@ -286,94 +181,180 @@ td{
   margin-bottom:18px;
 }
 
-.output-box{
-  border:1px solid #cbd5e1;
-  padding:20px;
+.center{text-align:center;}
+
+.plan-summary{
+  display:grid;
+  grid-template-columns:repeat(6,1fr);
+  gap:12px;
+  margin-bottom:18px;
+  padding:16px;
+  background:#f8fafc;
+  border:1px solid #e2e8f0;
   border-radius:10px;
+}
+.plan-summary-item small{
+  display:block;
+  color:#64748b;
+  font-size:11px;
+  text-transform:uppercase;
+  font-weight:700;
+  letter-spacing:.4px;
+  margin-bottom:5px;
+}
+.plan-summary-item strong{
+  font-size:18px;
+  color:#111827;
+}
+.plan-summary-item.danger strong{color:#dc2626;}
+.plan-summary-item.success strong{color:#16a34a;}
+.plan-summary-item.warning strong{color:#d97706;}
+
+.room-plan-note{
+  background:#eff6ff;
+  border:1px solid #bfdbfe;
+  color:#1e40af;
+  padding:10px 14px;
+  border-radius:8px;
+  font-size:12px;
+  margin-bottom:14px;
+  font-weight:600;
+}
+
+.admit-card,
+.result-card{
   background:white;
+  padding:30px;
+  border-radius:14px;
+  box-shadow:0 4px 20px rgba(0,0,0,.08);
+  margin-bottom:20px;
+  max-width:860px;
+  margin-left:auto;
+  margin-right:auto;
 }
 
-.center{
-  text-align:center;
-}
-
-.result-header{
+.ac-header,
+.rc-header{
   text-align:center;
   border-bottom:2px solid #111827;
-  padding-bottom:15px;
+  padding-bottom:16px;
   margin-bottom:20px;
 }
+.ac-header h2,
+.rc-header h2{
+  font-size:22px;
+  margin-bottom:5px;
+  color:#111827;
+}
+.ac-header p,
+.rc-header p{
+  color:#64748b;
+  font-size:13px;
+}
 
-.result-summary{
+.ac-info,
+.rc-info{
   display:grid;
-  grid-template-columns:repeat(5,1fr);
-  gap:12px;
+  grid-template-columns:1fr 1fr;
+  gap:10px 20px;
+  margin-bottom:22px;
+  font-size:13px;
+}
+.ac-info div b,
+.rc-info div b{
+  color:#475569;
+  margin-right:6px;
+  display:inline-block;
+  min-width:110px;
+}
+
+.ac-table,
+.rc-table{
+  width:100%;
+  min-width:0;
+  margin-bottom:20px;
+}
+.ac-table th,
+.rc-table th{
+  background:#f1f5f9;
+  font-size:12px;
+}
+.ac-table td,
+.rc-table td{
+  font-size:12px;
+}
+
+.ac-footer,
+.rc-footer{
+  text-align:center;
+  padding-top:20px;
   margin-top:20px;
+  border-top:1px dashed #cbd5e1;
+  font-size:12px;
+  color:#64748b;
 }
 
-.summary-box{
-  background:#f8fafc;
-  padding:15px;
-  border-radius:8px;
+.result-badge{
+  display:inline-block;
+  padding:6px 16px;
+  border-radius:20px;
+  font-weight:800;
+  font-size:14px;
+  margin-top:8px;
 }
 
-.summary-box strong{
-  display:block;
-  margin-top:7px;
-  font-size:20px;
+/* Bulk Marks Table */
+.marks-input{
+  width:90px;
+  padding:7px 9px;
+  font-size:13px;
+  text-align:center;
 }
+.marks-remarks{
+  width:180px;
+  padding:7px 9px;
+  font-size:13px;
+}
+.status-pill{
+  display:inline-block;
+  padding:3px 8px;
+  border-radius:12px;
+  font-size:11px;
+  font-weight:bold;
+}
+.status-saved{background:#dcfce7;color:#166534;}
+.status-new{background:#fef3c7;color:#92400e;}
 
 @media(max-width:1250px){
-  .stats{
-    grid-template-columns:repeat(3,1fr);
-  }
-
-  .form-grid{
-    grid-template-columns:repeat(2,1fr);
-  }
-
-  .filter-grid{
-    grid-template-columns:repeat(2,1fr);
-  }
-
-  .result-summary{
-    grid-template-columns:repeat(3,1fr);
-  }
+  .stats{grid-template-columns:repeat(3,1fr);}
+  .form-grid{grid-template-columns:repeat(2,1fr);}
+  .filter-grid{grid-template-columns:repeat(2,1fr);}
+  .plan-summary{grid-template-columns:repeat(3,1fr);}
 }
 
 @media(max-width:600px){
   .stats,
   .form-grid,
   .filter-grid,
-  .result-summary{
-    grid-template-columns:1fr;
-  }
-
-  .container{
-    padding:12px;
-  }
-
-  header{
-    padding:15px;
-  }
+  .plan-summary{grid-template-columns:1fr;}
+  .container{padding:12px;}
+  header{padding:15px;}
+  .ac-info,
+  .rc-info{grid-template-columns:1fr;}
 }
 
 @media print{
   header,
   .tabs,
   .no-print,
-  .buttons{
+  .buttons,
+  .filter-grid{
     display:none!important;
   }
-
-  body{
-    background:white;
-  }
-
-  .card{
-    box-shadow:none;
-    border:1px solid #ddd;
-  }
+  body{background:white;}
+  .card{box-shadow:none;border:1px solid #ddd;}
+  .admit-card,
+  .result-card{box-shadow:none;border:1px solid #ddd;}
 }
 </style>
 </head>
@@ -382,12 +363,12 @@ td{
 
 <header>
   <div>
-    <h1>🏫 Himalayan Public School</h1>
-    <p>Complete Examination ERP — Date Sheet, Room Plan, Admit Card, Marks and Result</p>
+    <h1>Himalayan Public School</h1>
+    <p>Complete Examination ERP - Date Sheet, Room Plan, Admit Card, Class-wise Marks and Result</p>
   </div>
 
   <button class="gray" onclick="location.href='admin.html'">
-    ← Admin Dashboard
+    Back to Admin Dashboard
   </button>
 </header>
 
@@ -395,107 +376,49 @@ td{
 
 <div id="message" class="message"></div>
 
-<!-- DASHBOARD STATISTICS -->
+<!-- STATS -->
 
 <div class="stats">
-  <div class="stat">
-    <small>Total Students</small>
-    <strong id="totalStudents">0</strong>
-  </div>
-
-  <div class="stat">
-    <small>Total Exams</small>
-    <strong id="totalExams">0</strong>
-  </div>
-
-  <div class="stat">
-    <small>Total Subjects</small>
-    <strong id="totalSubjects">0</strong>
-  </div>
-
-  <div class="stat">
-    <small>Total Schedule</small>
-    <strong id="totalSchedules">0</strong>
-  </div>
-
-  <div class="stat">
-    <small>Total Rooms</small>
-    <strong id="totalRooms">0</strong>
-  </div>
-
-  <div class="stat">
-    <small>Total Marks</small>
-    <strong id="totalMarks">0</strong>
-  </div>
+  <div class="stat"><small>Total Students</small><strong id="totalStudents">0</strong></div>
+  <div class="stat"><small>Total Exams</small><strong id="totalExams">0</strong></div>
+  <div class="stat"><small>Total Subjects</small><strong id="totalSubjects">0</strong></div>
+  <div class="stat"><small>Total Schedule</small><strong id="totalSchedules">0</strong></div>
+  <div class="stat"><small>Total Rooms</small><strong id="totalRooms">0</strong></div>
+  <div class="stat"><small>Total Marks</small><strong id="totalMarks">0</strong></div>
 </div>
 
 <!-- TABS -->
 
 <div class="tabs">
-  <button class="tab active" data-panel="overviewPanel">
-    📊 Overview
-  </button>
-
-  <button class="tab" data-panel="examPanel">
-    📝 Exam Master
-  </button>
-
-  <button class="tab" data-panel="schedulePanel">
-    📅 Exam Date Sheet
-  </button>
-
-  <button class="tab" data-panel="studentPanel">
-    👨‍🎓 Student Data
-  </button>
-
-  <button class="tab" data-panel="roomPanel">
-    🏫 Rooms
-  </button>
-
-  <button class="tab" data-panel="planPanel">
-    🪑 Room Plan
-  </button>
-
-  <button class="tab" data-panel="admitPanel">
-    🎫 Admit Card
-  </button>
-
-  <button class="tab" data-panel="marksPanel">
-    📊 Marks Entry
-  </button>
-
-  <button class="tab" data-panel="resultPanel">
-    🏆 Result
-  </button>
+  <button class="tab active" data-panel="overviewPanel">Overview</button>
+  <button class="tab" data-panel="examPanel">Exam Master</button>
+  <button class="tab" data-panel="schedulePanel">Exam Date Sheet</button>
+  <button class="tab" data-panel="studentPanel">Student Data</button>
+  <button class="tab" data-panel="roomPanel">Rooms</button>
+  <button class="tab" data-panel="planPanel">Room Plan</button>
+  <button class="tab" data-panel="admitPanel">Admit Card</button>
+  <button class="tab" data-panel="marksPanel">Class-wise Marks Entry</button>
+  <button class="tab" data-panel="resultPanel">Result</button>
 </div>
 
 <!-- OVERVIEW -->
 
 <section id="overviewPanel" class="panel active">
-
   <div class="card">
-    <h2>📊 Examination Overview</h2>
-
-    <p>
-      इस dashboard पर school के सभी examination records दिखाई देंगे।
+    <h2>Examination Overview</h2>
+    <p style="color:#475569;font-size:14px;line-height:1.6;">
+      Is dashboard par school ke sabhi examination records dikhai denge.
       Exam date, subject, time, class, room, invigilator, admit card,
-      marks और result इसी page से manage किए जा सकते हैं।
+      class-wise marks aur result isi page se manage kiye ja sakte hain.
     </p>
-
     <div class="buttons">
-      <button class="primary" onclick="loadAllData()">
-        🔄 Refresh Firebase Data
-      </button>
-
-      <button class="success" onclick="window.print()">
-        🖨️ Print Overview
-      </button>
+      <button class="primary" onclick="loadAllData()">Refresh Firebase Data</button>
+      <button class="success" onclick="window.print()">Print Overview</button>
     </div>
   </div>
 
   <div class="card">
-    <h2>📅 Upcoming Exam Schedule</h2>
-
+    <h2>Upcoming Exam Schedule</h2>
     <div class="table-wrap">
       <table>
         <thead>
@@ -512,30 +435,23 @@ td{
             <th>Status</th>
           </tr>
         </thead>
-
         <tbody id="overviewScheduleBody"></tbody>
       </table>
     </div>
   </div>
-
 </section>
 
 <!-- EXAM MASTER -->
 
 <section id="examPanel" class="panel">
-
   <div class="card">
-    <h2>📝 Exam Master</h2>
-
+    <h2>Exam Master</h2>
     <form id="examForm">
-
       <div class="form-grid">
-
         <div class="form-group">
           <label>Exam Name *</label>
           <input id="examName" required placeholder="Annual Examination">
         </div>
-
         <div class="form-group">
           <label>Session *</label>
           <select id="examSession" required>
@@ -543,50 +459,36 @@ td{
             <option value="2027-28">2027-28</option>
           </select>
         </div>
-
         <div class="form-group">
           <label>Start Date *</label>
           <input type="date" id="examStartDate" required>
         </div>
-
         <div class="form-group">
           <label>End Date *</label>
           <input type="date" id="examEndDate" required>
         </div>
-
         <div class="form-group">
           <label>Maximum Marks</label>
           <input type="number" id="examMaximumMarks" value="100" min="1">
         </div>
-
         <div class="form-group">
           <label>Passing Marks</label>
           <input type="number" id="examPassingMarks" value="33" min="0">
         </div>
-
         <div class="form-group full">
           <label>Instructions</label>
           <textarea id="examInstructions"></textarea>
         </div>
-
       </div>
-
       <div class="buttons">
-        <button class="primary" type="submit">
-          💾 Save Exam
-        </button>
-
-        <button class="gray" type="reset">
-          Reset
-        </button>
+        <button class="primary" type="submit">Save Exam</button>
+        <button class="gray" type="reset">Reset</button>
       </div>
-
     </form>
   </div>
 
   <div class="card">
     <h2>Exam List</h2>
-
     <div class="table-wrap">
       <table>
         <thead>
@@ -601,54 +503,31 @@ td{
             <th>Action</th>
           </tr>
         </thead>
-
         <tbody id="examTableBody"></tbody>
       </table>
     </div>
   </div>
-
 </section>
 
-<!-- EXAM SCHEDULE -->
+<!-- SCHEDULE -->
 
 <section id="schedulePanel" class="panel">
-
   <div class="card">
-    <h2>📅 Add Subject-wise Exam Schedule</h2>
-
+    <h2>Add Subject-wise Exam Schedule</h2>
     <form id="scheduleForm">
-
       <div class="form-grid">
-
         <div class="form-group">
           <label>Exam Name *</label>
           <select id="scheduleExam" required>
             <option value="">Select Exam</option>
           </select>
         </div>
-
         <div class="form-group">
           <label>Class *</label>
           <select id="scheduleClass" required>
             <option value="">Select Class</option>
-            <option>Nursery</option>
-            <option>LKG</option>
-            <option>UKG</option>
-            <option>Class 1</option>
-            <option>Class 2</option>
-            <option>Class 3</option>
-            <option>Class 4</option>
-            <option>Class 5</option>
-            <option>Class 6</option>
-            <option>Class 7</option>
-            <option>Class 8</option>
-            <option>Class 9</option>
-            <option>Class 10</option>
-            <option>Class 11</option>
-            <option>Class 12</option>
           </select>
         </div>
-
         <div class="form-group">
           <label>Section *</label>
           <select id="scheduleSection" required>
@@ -659,27 +538,22 @@ td{
             <option>D</option>
           </select>
         </div>
-
         <div class="form-group">
           <label>Subject *</label>
           <input id="scheduleSubject" required placeholder="Mathematics">
         </div>
-
         <div class="form-group">
           <label>Exam Date *</label>
           <input type="date" id="scheduleDate" required>
         </div>
-
         <div class="form-group">
           <label>Start Time *</label>
           <input type="time" id="scheduleStartTime" required>
         </div>
-
         <div class="form-group">
           <label>End Time *</label>
           <input type="time" id="scheduleEndTime" required>
         </div>
-
         <div class="form-group">
           <label>Exam Type</label>
           <select id="scheduleType">
@@ -689,22 +563,18 @@ td{
             <option>Project</option>
           </select>
         </div>
-
         <div class="form-group">
           <label>Maximum Marks</label>
           <input type="number" id="scheduleMaximumMarks" value="100" min="1">
         </div>
-
         <div class="form-group">
           <label>Room Number</label>
           <input id="scheduleRoom" placeholder="Room 101">
         </div>
-
         <div class="form-group">
           <label>Invigilator</label>
           <input id="scheduleInvigilator" placeholder="Teacher name">
         </div>
-
         <div class="form-group">
           <label>Status</label>
           <select id="scheduleStatus">
@@ -713,71 +583,42 @@ td{
             <option>Cancelled</option>
           </select>
         </div>
-
         <div class="form-group full">
           <label>Instructions</label>
           <textarea id="scheduleInstructions"></textarea>
         </div>
-
       </div>
-
       <div class="buttons">
-        <button class="primary" type="submit">
-          💾 Save Subject Schedule
-        </button>
-
-        <button class="gray" type="reset">
-          Reset
-        </button>
+        <button class="primary" type="submit">Save Subject Schedule</button>
+        <button class="gray" type="reset">Reset</button>
       </div>
-
     </form>
   </div>
 
   <div class="card">
     <h2>Complete Date Sheet</h2>
-
     <div class="filter-grid no-print">
-
-      <input
-        id="scheduleSearch"
-        placeholder="Search exam, subject, class..."
-        oninput="renderSchedules()">
-
+      <input id="scheduleSearch" placeholder="Search exam, subject, class..." oninput="renderSchedules()">
       <select id="scheduleClassFilter" onchange="renderSchedules()">
         <option value="">All Classes</option>
       </select>
-
       <select id="scheduleSessionFilter" onchange="renderSchedules()">
         <option value="">All Sessions</option>
         <option>2026-27</option>
         <option>2027-28</option>
       </select>
-
       <select id="scheduleStatusFilter" onchange="renderSchedules()">
         <option value="">All Status</option>
         <option>Upcoming</option>
         <option>Completed</option>
         <option>Cancelled</option>
       </select>
-
-      <input
-        type="date"
-        id="scheduleDateFilter"
-        onchange="renderSchedules()">
-
+      <input type="date" id="scheduleDateFilter" onchange="renderSchedules()">
     </div>
-
     <div class="buttons no-print">
-      <button class="primary" onclick="loadSchedules()">
-        🔄 Refresh
-      </button>
-
-      <button class="success" onclick="window.print()">
-        🖨️ Print Date Sheet
-      </button>
+      <button class="primary" onclick="loadSchedules()">Refresh</button>
+      <button class="success" onclick="window.print()">Print Date Sheet</button>
     </div>
-
     <div class="table-wrap">
       <table>
         <thead>
@@ -798,32 +639,22 @@ td{
             <th class="no-print">Action</th>
           </tr>
         </thead>
-
         <tbody id="scheduleTableBody"></tbody>
       </table>
     </div>
   </div>
-
 </section>
 
 <!-- STUDENT DATA -->
 
 <section id="studentPanel" class="panel">
-
   <div class="card">
-    <h2>👨‍🎓 Firebase Student Data</h2>
-
+    <h2>Firebase Student Data</h2>
     <div class="filter-grid no-print">
-
-      <input
-        id="studentSearch"
-        placeholder="Search name, admission no, roll no..."
-        oninput="renderStudents()">
-
+      <input id="studentSearch" placeholder="Search name, admission no, roll no..." oninput="renderStudents()">
       <select id="studentClassFilter" onchange="renderStudents()">
         <option value="">All Classes</option>
       </select>
-
       <select id="studentSectionFilter" onchange="renderStudents()">
         <option value="">All Sections</option>
         <option>A</option>
@@ -831,19 +662,11 @@ td{
         <option>C</option>
         <option>D</option>
       </select>
-
     </div>
-
     <div class="buttons no-print">
-      <button class="primary" onclick="loadStudents()">
-        🔄 Load Firebase Students
-      </button>
-
-      <button class="success" onclick="window.print()">
-        🖨️ Print Students
-      </button>
+      <button class="primary" onclick="loadStudents()">Load Firebase Students</button>
+      <button class="success" onclick="window.print()">Print Students</button>
     </div>
-
     <div class="table-wrap">
       <table>
         <thead>
@@ -859,64 +682,48 @@ td{
             <th>Status</th>
           </tr>
         </thead>
-
         <tbody id="studentTableBody"></tbody>
       </table>
     </div>
   </div>
-
 </section>
 
 <!-- ROOM MANAGEMENT -->
 
 <section id="roomPanel" class="panel">
-
   <div class="card">
-    <h2>🏫 Room Management</h2>
-
+    <h2>Room Management</h2>
     <form id="roomForm">
-
       <div class="form-grid">
-
         <div class="form-group">
           <label>Room Number *</label>
           <input id="roomNumber" required placeholder="Room 101">
         </div>
-
         <div class="form-group">
           <label>Room Name</label>
           <input id="roomName" placeholder="Class 10 Room">
         </div>
-
         <div class="form-group">
           <label>Capacity *</label>
           <input type="number" id="roomCapacity" min="1" required>
         </div>
-
         <div class="form-group">
           <label>Building / Floor</label>
           <input id="roomBuilding">
         </div>
-
         <div class="form-group">
           <label>Invigilator</label>
           <input id="roomInvigilator">
         </div>
-
       </div>
-
       <div class="buttons">
-        <button class="primary" type="submit">
-          💾 Save Room
-        </button>
+        <button class="primary" type="submit">Save Room</button>
       </div>
-
     </form>
   </div>
 
   <div class="card">
     <h2>Room List</h2>
-
     <div class="table-wrap">
       <table>
         <thead>
@@ -930,51 +737,49 @@ td{
             <th>Action</th>
           </tr>
         </thead>
-
         <tbody id="roomTableBody"></tbody>
       </table>
     </div>
   </div>
-
 </section>
 
 <!-- ROOM PLAN -->
 
 <section id="planPanel" class="panel">
-
   <div class="card">
-    <h2>🪑 Room-wise Exam Plan</h2>
+    <h2>Room-wise Exam Plan (Mixed Class Seating)</h2>
+
+    <div class="room-plan-note">
+      Students from all classes are interleaved (round-robin by class) and then filled into rooms in order.
+      Each room gets a mix of classes to prevent copying. Remaining students automatically go to the next room.
+      Fill rooms in order - Room 101 first, then 102, etc.
+    </div>
 
     <div class="form-grid">
-
       <div class="form-group">
         <label>Exam</label>
         <select id="planExam">
           <option value="">Select Exam</option>
         </select>
       </div>
-
       <div class="form-group">
         <label>Exam Date</label>
         <input type="date" id="planDate">
       </div>
-
       <div class="form-group">
-        <label>Room</label>
+        <label>Room (view only)</label>
         <select id="planRoom">
-          <option value="">Select Room</option>
+          <option value="">All Rooms (Auto-distribute)</option>
         </select>
       </div>
-
       <div class="form-group">
-        <label>Class</label>
+        <label>Class Filter</label>
         <select id="planClass">
           <option value="">All Classes</option>
         </select>
       </div>
-
       <div class="form-group">
-        <label>Section</label>
+        <label>Section Filter</label>
         <select id="planSection">
           <option value="">All Sections</option>
           <option>A</option>
@@ -983,18 +788,15 @@ td{
           <option>D</option>
         </select>
       </div>
-
     </div>
 
     <div class="buttons">
-      <button class="primary" onclick="generateRoomPlan()">
-        Generate Room Plan
-      </button>
-
-      <button class="success" onclick="window.print()">
-        Print Room Plan
-      </button>
+      <button class="primary" onclick="generateRoomPlan()">Generate Room Plan</button>
+      <button class="success" onclick="window.print()">Print Room Plan</button>
+      <button class="gray" onclick="clearRoomPlan()">Clear</button>
     </div>
+
+    <div id="roomPlanSummary" style="margin-top:18px;"></div>
 
     <div class="table-wrap">
       <table>
@@ -1010,109 +812,133 @@ td{
             <th>Father Name</th>
           </tr>
         </thead>
-
-        <tbody id="roomPlanBody"></tbody>
+        <tbody id="roomPlanBody">
+          <tr>
+            <td colspan="8" class="empty">
+              Exam aur date select karke Generate Room Plan dabayein.
+            </td>
+          </tr>
+        </tbody>
       </table>
     </div>
   </div>
-
 </section>
 
 <!-- ADMIT CARD -->
 
 <section id="admitPanel" class="panel">
-
   <div class="card">
-    <h2>🎫 Admit Card Generation</h2>
-
+    <h2>Admit Card Generation</h2>
     <div class="form-grid">
-
       <div class="form-group">
         <label>Select Exam</label>
         <select id="admitExam">
           <option value="">Select Exam</option>
         </select>
       </div>
-
       <div class="form-group">
         <label>Select Student</label>
         <select id="admitStudent">
           <option value="">Select Student</option>
         </select>
       </div>
-
     </div>
-
     <div class="buttons">
-      <button class="primary" onclick="generateAdmitCard()">
-        Generate Admit Card
-      </button>
+      <button class="primary" onclick="generateAdmitCard()">Generate Admit Card</button>
     </div>
   </div>
 
   <div id="admitOutput"></div>
-
 </section>
 
-<!-- MARKS ENTRY -->
+<!-- CLASS-WISE MARKS ENTRY (UPDATED) -->
 
 <section id="marksPanel" class="panel">
 
   <div class="card">
-    <h2>📊 Marks Entry</h2>
+    <h2>Class-wise Bulk Marks Entry</h2>
+    <div class="room-plan-note">
+      Class, Section (optional), Exam aur Subject select karke <b>Load Students</b> dabayein.
+      Us class ke sabhi students list me aa jayenge. Har student ke marks bharkar
+      <b>Save All Marks</b> dabayein. Pehle se saved marks update ho jayenge.
+    </div>
 
-    <form id="marksForm">
-
-      <div class="form-grid">
-
-        <div class="form-group">
-          <label>Exam *</label>
-          <select id="marksExam" required>
-            <option value="">Select Exam</option>
-          </select>
-        </div>
-
-        <div class="form-group">
-          <label>Student *</label>
-          <select id="marksStudent" required>
-            <option value="">Select Student</option>
-          </select>
-        </div>
-
-        <div class="form-group">
-          <label>Subject *</label>
-          <input id="marksSubject" required placeholder="Mathematics">
-        </div>
-
-        <div class="form-group">
-          <label>Maximum Marks</label>
-          <input type="number" id="marksMaximum" value="100" min="1">
-        </div>
-
-        <div class="form-group">
-          <label>Obtained Marks *</label>
-          <input type="number" id="marksObtained" required min="0">
-        </div>
-
-        <div class="form-group">
-          <label>Remarks</label>
-          <input id="marksRemarks">
-        </div>
-
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Exam *</label>
+        <select id="bulkMarksExam">
+          <option value="">Select Exam</option>
+        </select>
       </div>
-
-      <div class="buttons">
-        <button class="primary" type="submit">
-          💾 Save Marks
+      <div class="form-group">
+        <label>Class *</label>
+        <select id="bulkMarksClass">
+          <option value="">Select Class</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Section (optional)</label>
+        <select id="bulkMarksSection">
+          <option value="">All Sections</option>
+          <option>A</option>
+          <option>B</option>
+          <option>C</option>
+          <option>D</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Subject *</label>
+        <input id="bulkMarksSubject" placeholder="Hindi" required>
+      </div>
+      <div class="form-group">
+        <label>Maximum Marks</label>
+        <input type="number" id="bulkMarksMaximum" value="100" min="1">
+      </div>
+      <div class="form-group">
+        <label>&nbsp;</label>
+        <button class="primary" type="button" id="bulkMarksLoadBtn" onclick="loadBulkMarksStudents()">
+          Load Students
         </button>
       </div>
+    </div>
 
-    </form>
+    <div id="bulkMarksInfo" style="margin-top:12px;font-size:13px;font-weight:600;color:#475569;"></div>
+
+    <div class="table-wrap" style="margin-top:14px;">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Admission No.</th>
+            <th>Roll No.</th>
+            <th>Student Name</th>
+            <th>Class</th>
+            <th>Section</th>
+            <th>Obtained Marks *</th>
+            <th>Remarks</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="bulkMarksBody">
+          <tr>
+            <td colspan="9" class="empty">
+              Exam, Class aur Subject select karke Load Students dabayein.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="buttons">
+      <button class="success" type="button" id="bulkMarksSaveBtn" onclick="saveAllBulkMarks()" disabled>
+        Save All Marks
+      </button>
+      <button class="gray" type="button" onclick="clearBulkMarks()">Clear</button>
+    </div>
   </div>
 
   <div class="card">
-    <h2>Marks Records</h2>
-
+    <h2>Marks Records (All)</h2>
     <div class="table-wrap">
       <table>
         <thead>
@@ -1129,7 +955,6 @@ td{
             <th>Action</th>
           </tr>
         </thead>
-
         <tbody id="marksTableBody"></tbody>
       </table>
     </div>
@@ -1140,41 +965,29 @@ td{
 <!-- RESULT -->
 
 <section id="resultPanel" class="panel">
-
   <div class="card">
-    <h2>🏆 Student Result Sheet</h2>
-
+    <h2>Student Result Sheet</h2>
     <div class="form-grid">
-
       <div class="form-group">
         <label>Exam</label>
         <select id="resultExam">
           <option value="">Select Exam</option>
         </select>
       </div>
-
       <div class="form-group">
         <label>Student</label>
         <select id="resultStudent">
           <option value="">Select Student</option>
         </select>
       </div>
-
     </div>
-
     <div class="buttons">
-      <button class="primary" onclick="generateResult()">
-        Generate Result
-      </button>
-
-      <button class="success" onclick="window.print()">
-        Print Result
-      </button>
+      <button class="primary" onclick="generateResult()">Generate Result</button>
+      <button class="success" onclick="window.print()">Print Result</button>
     </div>
   </div>
 
   <div id="resultOutput"></div>
-
 </section>
 
 </main>

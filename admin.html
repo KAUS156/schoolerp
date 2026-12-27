@@ -465,38 +465,31 @@ a{
     background:#eff6ff;
 }
 
-.stat-card:nth-child(2)
-.stat-icon{
+.stat-card:nth-child(2) .stat-icon{
     background:#f5f3ff;
 }
 
-.stat-card:nth-child(3)
-.stat-icon{
+.stat-card:nth-child(3) .stat-icon{
     background:#f0fdf4;
 }
 
-.stat-card:nth-child(4)
-.stat-icon{
+.stat-card:nth-child(4) .stat-icon{
     background:#fff7ed;
 }
 
-.stat-card:nth-child(5)
-.stat-icon{
+.stat-card:nth-child(5) .stat-icon{
     background:#fef2f2;
 }
 
-.stat-card:nth-child(6)
-.stat-icon{
+.stat-card:nth-child(6) .stat-icon{
     background:#ecfeff;
 }
 
-.stat-card:nth-child(7)
-.stat-icon{
+.stat-card:nth-child(7) .stat-icon{
     background:#fdf4ff;
 }
 
-.stat-card:nth-child(8)
-.stat-icon{
+.stat-card:nth-child(8) .stat-icon{
     background:#f0fdfa;
 }
 
@@ -708,6 +701,177 @@ a{
 
 .money-row.due strong{
     color:#dc2626;
+}
+
+
+/* =========================
+   CHART
+========================= */
+
+.chart{
+    display:flex;
+
+    align-items:flex-end;
+
+    gap:14px;
+
+    height:230px;
+
+    padding:26px 6px 0;
+
+    border-bottom:
+        1px solid
+        var(--border);
+
+    overflow-x:auto;
+}
+
+.chart-col{
+    flex:1;
+
+    min-width:74px;
+
+    height:100%;
+
+    display:flex;
+
+    flex-direction:column;
+
+    align-items:center;
+}
+
+.chart-value{
+    font-size:11px;
+
+    font-weight:800;
+
+    color:#334155;
+
+    margin-bottom:6px;
+
+    white-space:nowrap;
+}
+
+.chart-track{
+    flex:1;
+
+    width:100%;
+
+    display:flex;
+
+    align-items:flex-end;
+
+    justify-content:center;
+}
+
+.chart-bar{
+    width:70%;
+
+    max-width:52px;
+
+    min-height:4px;
+
+    border-radius:8px 8px 0 0;
+
+    transition:height .6s ease;
+}
+
+.chart-label{
+    margin-top:8px;
+
+    font-size:10px;
+
+    color:#64748b;
+
+    text-align:center;
+
+    white-space:nowrap;
+}
+
+.chart-group{
+    flex:1;
+
+    min-width:130px;
+
+    height:100%;
+
+    display:flex;
+
+    flex-direction:column;
+
+    align-items:center;
+}
+
+.chart-group-bars{
+    flex:1;
+
+    width:100%;
+
+    display:flex;
+
+    align-items:flex-end;
+
+    justify-content:center;
+
+    gap:5px;
+}
+
+.chart-group-bars .chart-bar{
+    width:22%;
+
+    max-width:26px;
+}
+
+.chart-group-label{
+    margin-top:8px;
+
+    font-size:11px;
+
+    font-weight:800;
+
+    color:#334155;
+
+    white-space:nowrap;
+}
+
+.chart-group-sub{
+    font-size:10px;
+
+    color:#64748b;
+
+    white-space:nowrap;
+}
+
+.chart-legend{
+    display:flex;
+
+    flex-wrap:wrap;
+
+    gap:14px;
+
+    margin-top:14px;
+
+    font-size:11px;
+
+    color:#64748b;
+}
+
+.chart-legend span{
+    display:flex;
+
+    align-items:center;
+
+    gap:6px;
+}
+
+.chart-legend i{
+    width:11px;
+
+    height:11px;
+
+    border-radius:3px;
+
+    display:inline-block;
 }
 
 
@@ -1085,12 +1249,12 @@ td{
     <div class="school-brand">
 
         <div class="school-logo">
-            HPS
+            ERP
         </div>
 
         <div>
             <h2>
-                Himalayan Public School
+                ERP 369
             </h2>
 
             <span>
@@ -1245,8 +1409,8 @@ td{
     <a href="website.html"
        class="nav-link">
 
-        <span class="nav-icon">🌐</span>
-        Website CMS
+        <span class="nav-icon">📜</span>
+        Certificates School
 
     </a>
 
@@ -1260,11 +1424,11 @@ td{
     </a>
 
 
-    <a href="security.html"
+    <a href="teacher.html"
        class="nav-link">
 
         <span class="nav-icon">🔐</span>
-        Security
+        Attendance Student And Teacers
 
     </a>
 
@@ -1350,7 +1514,7 @@ td{
 
 
 
-    <main class="content">
+    <main class="content" id="dashboard">
 
 
         <!-- =========================
@@ -1808,6 +1972,125 @@ td{
                         >
                             ₹0
                         </strong>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+
+        <!-- =========================
+             FEE CHARTS
+        ========================= -->
+
+        <section class="dashboard-grid"
+                 style="grid-template-columns:1fr 1fr;">
+
+
+            <!-- Overall Fee Chart -->
+
+            <div class="card">
+
+                <div class="card-header">
+
+                    <h3>
+                        Fee Chart (Demand • Collection • Due)
+                    </h3>
+
+                    <a href="fees.html">
+                        Manage Fees →
+                    </a>
+
+                </div>
+
+                <div class="card-body">
+
+                    <div class="chart" id="feeChart">
+
+                        <div class="empty"
+                             style="width:100%">
+                            Loading chart...
+                        </div>
+
+                    </div>
+
+                    <div class="chart-legend">
+
+                        <span>
+                            <i style="background:#2563eb"></i>
+                            Demand
+                        </span>
+
+                        <span>
+                            <i style="background:#16a34a"></i>
+                            Collection
+                        </span>
+
+                        <span>
+                            <i style="background:#dc2626"></i>
+                            Due
+                        </span>
+
+                        <span>
+                            <i style="background:#f59e0b"></i>
+                            Today
+                        </span>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+
+            <!-- Session wise Chart -->
+
+            <div class="card">
+
+                <div class="card-header">
+
+                    <h3>
+                        Session-wise Fee Chart
+                    </h3>
+
+                    <a href="reports.html">
+                        Full Report →
+                    </a>
+
+                </div>
+
+                <div class="card-body">
+
+                    <div class="chart" id="sessionChart">
+
+                        <div class="empty"
+                             style="width:100%">
+                            Loading session data...
+                        </div>
+
+                    </div>
+
+                    <div class="chart-legend">
+
+                        <span>
+                            <i style="background:#2563eb"></i>
+                            Demand
+                        </span>
+
+                        <span>
+                            <i style="background:#16a34a"></i>
+                            Collection
+                        </span>
+
+                        <span>
+                            <i style="background:#dc2626"></i>
+                            Due
+                        </span>
 
                     </div>
 
@@ -2367,11 +2650,11 @@ td{
                        href="website.html">
 
                         <div class="module-icon">
-                            🌐
+                            
                         </div>
 
                         <h3>
-                            Website CMS
+                            Certificates School
                         </h3>
 
                         <p>
@@ -2399,7 +2682,22 @@ td{
                         </p>
 
                     </a>
+ <a class="module"
+                       href="teacher.html">
 
+                        <div class="module-icon">
+                            
+                        </div>
+
+                        <h3>
+                            Attendence
+                        </h3>
+
+                        <p>
+                            Attenddance
+                        </p>
+
+                    </a>
 
                     <a class="module"
                        href="security.html">
