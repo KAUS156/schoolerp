@@ -1,24 +1,11 @@
 // js/admin.js
+// Priyam School 369 - Admin Dashboard
+// Collection automatically deducts from Demand
+// Only ACTIVE students' data counted
 
-import {
-    auth,
-    db
-} from "../firebase.js";
-
-import {
-    onAuthStateChanged,
-    signOut
-} from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
-
-import {
-    collection,
-    getDocs
-} from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
-
-
-/* =====================================================
-   ELEMENTS
-===================================================== */
+import { auth, db } from "../firebase.js";
+import { onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
+import { collection, getDocs } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-firestore.js";
 
 const loading = document.getElementById("loading");
 const dashboard = document.getElementById("dashboard");
@@ -26,1600 +13,364 @@ const logoutButton = document.getElementById("logoutButton");
 const menuButton = document.getElementById("menuButton");
 const sidebar = document.getElementById("sidebar");
 
-
-/* =====================================================
-   HELPERS
-===================================================== */
-
-function money(value) {
-
-    const amount = Number(value || 0);
-
-    return "₹" + amount.toLocaleString("en-IN");
-}
-
-
+function money(value) { return "Rs " + Number(value || 0).toLocaleString("en-IN"); }
 function shortMoney(value) {
-
-    const n = Number(value || 0);
-
-    const abs = Math.abs(n);
-
-    if (abs >= 10000000) {
-
-        return "₹" +
-            (n / 10000000)
-                .toFixed(2)
-                .replace(/\.00$/, "") +
-            "Cr";
-    }
-
-    if (abs >= 100000) {
-
-        return "₹" +
-            (n / 100000)
-                .toFixed(2)
-                .replace(/\.00$/, "") +
-            "L";
-    }
-
-    if (abs >= 1000) {
-
-        return "₹" +
-            (n / 1000)
-                .toFixed(1)
-                .replace(/\.0$/, "") +
-            "K";
-    }
-
-    return money(n);
+  const n = Number(value || 0), abs = Math.abs(n);
+  if (abs >= 10000000) return "Rs " + (n / 10000000).toFixed(2).replace(/\.00$/, "") + "Cr";
+  if (abs >= 100000) return "Rs " + (n / 100000).toFixed(2).replace(/\.00$/, "") + "L";
+  if (abs >= 1000) return "Rs " + (n / 1000).toFixed(1).replace(/\.0$/, "") + "K";
+  return money(n);
 }
-
-
-function number(value) {
-
-    return Number(value || 0)
-        .toLocaleString("en-IN");
-}
-
-
+function number(value) { return Number(value || 0).toLocaleString("en-IN"); }
 function todayString() {
-
-    const date = new Date();
-
-    const year = date.getFullYear();
-
-    const month = String(
-        date.getMonth() + 1
-    ).padStart(2, "0");
-
-    const day = String(
-        date.getDate()
-    ).padStart(2, "0");
-
-    return `${year}-${month}-${day}`;
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
-
-
 function getField(data, fields) {
-
-    if (!data) {
-        return "";
-    }
-
-    for (const field of fields) {
-
-        if (
-            data[field] !== undefined &&
-            data[field] !== null &&
-            data[field] !== ""
-        ) {
-
-            return data[field];
-        }
-    }
-
-    return "";
+  if (!data) return "";
+  for (const f of fields) if (data[f] !== undefined && data[f] !== null && data[f] !== "") return data[f];
+  return "";
 }
-
-
 function escapeHtml(value) {
-
-    return String(value)
-        .replaceAll("&", "&amp;")
-        .replaceAll("<", "&lt;")
-        .replaceAll(">", "&gt;")
-        .replaceAll('"', "&quot;")
-        .replaceAll("'", "&#039;");
+  return String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#039;");
 }
-
-
-function isTodayValue(value) {
-
-    if (!value) {
-        return false;
+function dateKey(value) {
+  if (!value) return "";
+  try {
+    if (typeof value === "object" && typeof value.toDate === "function") {
+      const d = value.toDate();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     }
-
-    const today = todayString();
-
-    try {
-
-        /* Firestore Timestamp */
-
-        if (
-            typeof value === "object" &&
-            typeof value.toDate === "function"
-        ) {
-
-            const d = value.toDate();
-
-            const year = d.getFullYear();
-
-            const month = String(
-                d.getMonth() + 1
-            ).padStart(2, "0");
-
-            const day = String(
-                d.getDate()
-            ).padStart(2, "0");
-
-            return (
-                `${year}-${month}-${day}` === today
-            );
-        }
-
-        /* JS Date */
-
-        if (value instanceof Date) {
-
-            const d = value;
-
-            const year = d.getFullYear();
-
-            const month = String(
-                d.getMonth() + 1
-            ).padStart(2, "0");
-
-            const day = String(
-                d.getDate()
-            ).padStart(2, "0");
-
-            return (
-                `${year}-${month}-${day}` === today
-            );
-        }
-
-        /* ISO string / yyyy-mm-dd */
-
-        return (
-            String(value).slice(0, 10) === today
-        );
-
-    } catch {
-
-        return false;
-    }
+    if (value instanceof Date) return `${value.getFullYear()}-${String(value.getMonth() + 1).padStart(2, "0")}-${String(value.getDate()).padStart(2, "0")}`;
+    const s = String(value).trim();
+    if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
+    const d = new Date(s);
+    if (!isNaN(d.getTime())) return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    return "";
+  } catch { return ""; }
 }
-
-
-function calculatePercentage(numerator, denominator) {
-
-    if (!denominator) {
-        return 0;
-    }
-
-    return Math.round(
-        (numerator / denominator) * 100
-    );
-}
-
-
-/* =====================================================
-   SAFE FIRESTORE GET
-===================================================== */
-
+function isTodayValue(value) { return value ? dateKey(value) === todayString() : false; }
+function calculatePercentage(num, den) { return den ? Math.round((num / den) * 100) : 0; }
 async function getCollection(name) {
-
-    try {
-
-        const snapshot = await getDocs(
-            collection(db, name)
-        );
-
-        return snapshot.docs.map(doc => ({
-            id: doc.id,
-            ...doc.data()
-        }));
-
-    } catch (error) {
-
-        console.error(
-            `Collection ${name} error:`,
-            error
-        );
-
-        // Surface permission/network errors instead of
-        // showing misleading zero totals.
-        throw error;
-    }
+  try {
+    const snap = await getDocs(collection(db, name));
+    return snap.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+  } catch (e) { console.error(`Collection ${name} error:`, e); return []; }
 }
 
-
 /* =====================================================
-   FEE HELPERS
+   ACTIVE STUDENT CHECK
 ===================================================== */
 
-function getStudentFeeTotal(student) {
-
-    if (!student) {
-        return 0;
-    }
-
-    if (
-        student.totalFee !== undefined &&
-        student.totalFee !== null &&
-        student.totalFee !== ""
-    ) {
-
-        return Number(student.totalFee) || 0;
-    }
-
-    return (
-        Number(student.admissionFee || 0) +
-        Number(student.annualFee || 0) +
-        Number(student.tuitionFee || 0) +
-        Number(student.transportFee || 0) +
-        Number(student.otherFee || 0)
-    );
+function isActiveStudent(s) {
+  if (!s) return false;
+  return s.active !== false && s.deleted !== true &&
+    String(s.status || "").toLowerCase() !== "deleted";
 }
-
-
-function paymentAmount(item) {
-
-    return Number(
-        getField(
-            item,
-            [
-                "amount",
-                "paidAmount",
-                "paymentAmount",
-                "total"
-            ]
-        ) || 0
-    );
-}
-
-
-function demandAmount(item) {
-
-    return Number(
-        getField(
-            item,
-            [
-                "amount",
-                "demandAmount",
-                "total",
-                "totalAmount",
-                "netAmount"
-            ]
-        ) || 0
-    );
-}
-
-
-/*
-    Builds a payment lookup keyed by student id
-    (fallback: student name), so a payment entry
-    immediately reduces that student's due.
-*/
-function buildPaymentLookup(payments) {
-
-    const map = new Map();
-
-    (payments || []).forEach(payment => {
-
-        const amount = paymentAmount(payment);
-
-        const id = getField(
-            payment,
-            [
-                "studentId",
-                "student_id",
-                "studentDocId",
-                "studentID"
-            ]
-        );
-
-        const name = String(
-            getField(
-                payment,
-                [
-                    "studentName",
-                    "name",
-                    "student"
-                ]
-            ) || ""
-        ).trim().toLowerCase();
-
-        const key =
-            id !== ""
-                ? "id:" + String(id)
-                : (name ? "name:" + name : "");
-
-        if (!key) {
-            return;
-        }
-
-        map.set(
-            key,
-            (map.get(key) || 0) + amount
-        );
-    });
-
-    return function paidFor(student) {
-
-        if (!student) {
-            return 0;
-        }
-
-        const id = String(student.id || "");
-
-        const name = String(
-            getField(
-                student,
-                [
-                    "name",
-                    "studentName",
-                    "fullName"
-                ]
-            ) || ""
-        ).trim().toLowerCase();
-
-        let total = 0;
-
-        if (id) {
-            total += map.get("id:" + id) || 0;
-        }
-
-        if (name) {
-            total += map.get("name:" + name) || 0;
-        }
-
-        return total;
-    };
-}
-
-
-/*
-    Per-student outstanding due.
-
-    KEY FIX:
-    If a payment was recorded in feePayments but the
-    student document's paidFee/dueFee was not updated,
-    the old code kept showing the old due.
-    Here we always subtract actual payments first.
-*/
-function computeStudentDue(student, paidFor) {
-
-    if (!student) {
-        return 0;
-    }
-
-    const totalFee = getStudentFeeTotal(student);
-
-    const hasPaidField =
-        student.paidFee !== undefined &&
-        student.paidFee !== null &&
-        student.paidFee !== "";
-
-    const hasDueField =
-        student.dueFee !== undefined &&
-        student.dueFee !== null &&
-        student.dueFee !== "";
-
-    const paidField = Number(student.paidFee || 0);
-
-    const paidPayments = paidFor(student);
-
-    /* Case 1: totalFee is known — always recalculate */
-
-    if (totalFee > 0) {
-
-        const paid = Math.max(
-            paidField,
-            paidPayments
-        );
-
-        return Math.max(0, totalFee - paid);
-    }
-
-    /* Case 2: only dueFee is known */
-
-    if (hasDueField) {
-
-        const dueFee = Number(student.dueFee || 0);
-
-        /*
-            If paidFee is missing/zero but payments exist,
-            paidFee was probably not synced, so reduce due
-            by the actual payments.
-        */
-
-        const subtract =
-            (!hasPaidField || paidField === 0)
-                ? paidPayments
-                : 0;
-
-        return Math.max(0, dueFee - subtract);
-    }
-
-    return 0;
-}
-
+function studentId(s) { return String(s?.id || ""); }
+function studentAdmission(s) { return String(getField(s, ["admissionNumber", "admissionNo", "admission", "admission_no"]) || "").trim(); }
+function studentName(s) { return getField(s, ["studentName", "name", "fullName", "student_name"]) || "Unnamed Student"; }
+function studentClass(s) { return getField(s, ["className", "class", "standard", "admissionClass"]) || "-"; }
+function studentRoll(s) { return getField(s, ["rollNo", "roll", "rollNumber"]) || "-"; }
+function num(v) { const n = Number(v); return Number.isFinite(n) ? n : 0; }
 
 /* =====================================================
-   FEE CALCULATION
+   FEE CALCULATION (Collection cuts Demand)
+   Demand = sum of feeDemands.amount for active students
+   Collection = sum of feePayments.amount for active students
+   Due = Demand - Collection (plus adjustments)
 ===================================================== */
 
-function calculateFees(
-    demands,
-    payments,
-    students = []
-) {
+function calculateFees(demands, payments, activeStudents, adjustments) {
+  const activeIds = new Set(activeStudents.map((s) => studentId(s)));
+  const activeAdmissions = new Set(activeStudents.map((s) => studentAdmission(s).toLowerCase()).filter(Boolean));
 
-    // No students => ignore orphaned demand/payment docs.
-    if (!Array.isArray(students) || students.length === 0) {
+  const validDemands = (demands || []).filter((d) => {
+    const sid = String(d.studentId || "");
+    const adm = String(getField(d, ["admissionNumber", "admissionNo", "admission"]) || "").toLowerCase();
+    if (sid) return activeIds.has(sid);
+    if (adm) return activeAdmissions.has(adm);
+    return false;
+  });
 
-        return {
-            demand: 0,
-            collection: 0,
-            due: 0,
-            today: 0
-        };
-    }
+  const validPayments = (payments || []).filter((p) => {
+    const sid = String(p.studentId || "");
+    const adm = String(getField(p, ["admissionNumber", "admissionNo", "admission"]) || "").toLowerCase();
+    if (sid) return activeIds.has(sid);
+    if (adm) return activeAdmissions.has(adm);
+    return false;
+  });
 
-    const paidFor = buildPaymentLookup(payments);
+  // DEMAND: sum of all valid feeDemands amounts
+  let demand = 0;
+  validDemands.forEach((d) => { demand += num(d.amount); });
 
-    /* ---------- DEMAND ---------- */
-
-    let demandFromDemands = 0;
-
-    (demands || []).forEach(item => {
-
-        demandFromDemands += demandAmount(item);
+  // Fallback if no demand docs
+  if (validDemands.length === 0) {
+    activeStudents.forEach((s) => {
+      const total = num(s.totalFee) || (num(s.admissionFee) + num(s.annualFee) + num(s.tuitionFee) + num(s.transportFee));
+      demand += total;
     });
+  }
 
-    let studentTotalSum = 0;
+  // COLLECTION: sum of valid feePayments amounts
+  let collection = 0;
+  let today = 0;
+  validPayments.forEach((p) => {
+    const amount = num(getField(p, ["amount", "paidAmount", "paymentAmount", "total"]));
+    collection += amount;
+    const dateVal = getField(p, ["date", "paymentDate", "createdAt", "timestamp"]);
+    if (isTodayValue(dateVal)) today += amount;
+  });
 
-    students.forEach(student => {
+  // Fallback if no payment docs
+  if (validPayments.length === 0) {
+    activeStudents.forEach((s) => { collection += num(s.paidFee); });
+  }
 
-        studentTotalSum += getStudentFeeTotal(student);
+  // ADJUSTMENT (decrease reduces due, increase adds due)
+  let adjustmentDelta = 0;
+  (adjustments || []).forEach((a) => {
+    const sid = String(a.studentId || "");
+    if (!sid || !activeIds.has(sid)) return;
+    const amt = num(a.amount);
+    if (String(a.direction || "").toLowerCase() === "decrease") adjustmentDelta -= amt;
+    else adjustmentDelta += amt;
+  });
+
+  // DUE = Demand - Collection (+ adjustment delta if negative) OR sum of demand dues
+  // We use sum of (amount - paid) across demands if available, else Demand - Collection
+  let dueFromDemands = 0;
+  if (validDemands.length > 0) {
+    validDemands.forEach((d) => {
+      dueFromDemands += Math.max(0, num(d.amount) - num(d.paid));
     });
+  }
 
-    const demand =
-        demandFromDemands > 0
-            ? demandFromDemands
-            : studentTotalSum;
+  let due = validDemands.length > 0
+    ? dueFromDemands
+    : Math.max(0, demand - collection);
 
-    /* ---------- COLLECTION ---------- */
+  if (adjustmentDelta < 0) {
+    due = Math.max(0, due + adjustmentDelta);
+  }
 
-    let collectionFromPayments = 0;
-
-    let today = 0;
-
-    (payments || []).forEach(item => {
-
-        const amount = paymentAmount(item);
-
-        collectionFromPayments += amount;
-
-        const date = getField(
-            item,
-            [
-                "date",
-                "paymentDate",
-                "createdAt",
-                "timestamp"
-            ]
-        );
-
-        if (isTodayValue(date)) {
-            today += amount;
-        }
-    });
-
-    let studentPaidSum = 0;
-
-    students.forEach(student => {
-
-        studentPaidSum += Number(student.paidFee || 0);
-    });
-
-    const collection =
-        collectionFromPayments > 0
-            ? collectionFromPayments
-            : studentPaidSum;
-
-    /* ---------- DUE ---------- */
-
-    let due = 0;
-
-    let hasFeeInfo = false;
-
-    students.forEach(student => {
-
-        const total =
-            getStudentFeeTotal(student);
-
-        const hasDueField =
-            student.dueFee !== undefined &&
-            student.dueFee !== null &&
-            student.dueFee !== "";
-
-        const hasPaidField =
-            student.paidFee !== undefined &&
-            student.paidFee !== null &&
-            student.paidFee !== "";
-
-        if (total > 0 || hasDueField || hasPaidField) {
-            hasFeeInfo = true;
-        }
-
-        due += computeStudentDue(
-            student,
-            paidFor
-        );
-    });
-
-    /*
-        If students carry no fee fields at all,
-        fall back to Demand − Collection.
-    */
-
-    if (!hasFeeInfo && demand > 0) {
-
-        due = Math.max(0, demand - collection);
-    }
-
-    return {
-        demand,
-        collection,
-        due,
-        today
-    };
+  return { demand, collection, due, today };
 }
 
-
 /* =====================================================
-   ATTENDANCE CALCULATION
+   ATTENDANCE
 ===================================================== */
 
 function calculateTodayAttendance(records) {
+  let present = 0, absent = 0, leave = 0;
+  const today = todayString();
+  const normalize = (status) => {
+    const v = String(status || "").toLowerCase().trim();
+    if (v === "p" || v === "present" || v === "true" || v === "1") return "present";
+    if (v === "a" || v === "absent" || v === "false" || v === "0") return "absent";
+    if (v === "l" || v === "leave") return "leave";
+    return "";
+  };
 
-    let present = 0;
-    let absent = 0;
-    let leave = 0;
-
-    const countStatus = (obj) => {
-
-        const raw = getField(
-            obj,
-            [
-                "status",
-                "attendance",
-                "present"
-            ]
-        );
-
-        if (raw === true) {
-            present++;
-            return;
-        }
-
-        if (raw === false) {
-            absent++;
-            return;
-        }
-
-        const status = String(raw)
-            .toLowerCase()
-            .trim();
-
-        if (!status) {
-            return;
-        }
-
-        if (
-            status === "present" ||
-            status === "p" ||
-            status === "true" ||
-            status === "1" ||
-            status === "yes"
-        ) {
-
-            present++;
-
-        } else if (
-            status === "absent" ||
-            status === "a" ||
-            status === "false" ||
-            status === "0" ||
-            status === "no"
-        ) {
-
-            absent++;
-
-        } else if (
-            status === "leave" ||
-            status === "l" ||
-            status === "on leave"
-        ) {
-
-            leave++;
-        }
-    };
-
-    (records || []).forEach(record => {
-
-        const date = getField(
-            record,
-            [
-                "date",
-                "attendanceDate",
-                "day"
-            ]
-        );
-
-        if (!isTodayValue(date)) {
-            return;
-        }
-
-        /*
-            Case 2: document contains students[]
-            (avoid double counting with top-level status)
-        */
-
-        if (
-            Array.isArray(record.students) &&
-            record.students.length > 0
-        ) {
-
-            record.students.forEach(countStatus);
-
-        } else {
-
-            /* Case 1: one document = one student */
-
-            countStatus(record);
-        }
-    });
-
-    return {
-        present,
-        absent,
-        leave
-    };
+  (records || []).forEach((record) => {
+    const dKey = dateKey(getField(record, ["date", "attendanceDate"]));
+    if (dKey !== today) return;
+    if (Array.isArray(record.records) && record.records.length > 0) {
+      record.records.forEach((r) => {
+        const st = normalize(r.status);
+        if (st === "present") present++;
+        else if (st === "absent") absent++;
+        else if (st === "leave") leave++;
+      });
+      return;
+    }
+    const st = normalize(getField(record, ["status", "attendance"]));
+    if (st === "present") present++;
+    else if (st === "absent") absent++;
+    else if (st === "leave") leave++;
+  });
+  return { present, absent, leave };
 }
-
 
 /* =====================================================
-   CHARTS
+   RENDERING
 ===================================================== */
 
-function defaultSession() {
+function setText(id, value) { const el = document.getElementById(id); if (el) el.textContent = value; }
 
-    const el = document.querySelector(
-        ".session-badge strong"
-    );
-
-    return (
-        (el && el.textContent.trim()) ||
-        "2026-27"
-    );
-}
-
-
-function itemSession(item, fallback) {
-
-    const s = getField(
-        item,
-        [
-            "session",
-            "academicSession",
-            "sessionYear",
-            "academicYear",
-            "year",
-            "sessionName"
-        ]
-    );
-
-    return s !== ""
-        ? String(s).trim()
-        : fallback;
-}
-
-
-/*
-    Overall fee chart:
-    Demand / Collection / Due / Today
-*/
 function renderFeeChart(feeData) {
-
-    const el = document.getElementById("feeChart");
-
-    if (!el) {
-        return;
-    }
-
-    const items = [
-        {
-            label: "Demand",
-            value: feeData.demand,
-            color: "#2563eb"
-        },
-        {
-            label: "Collection",
-            value: feeData.collection,
-            color: "#16a34a"
-        },
-        {
-            label: "Due",
-            value: feeData.due,
-            color: "#dc2626"
-        },
-        {
-            label: "Today",
-            value: feeData.today,
-            color: "#f59e0b"
-        }
-    ];
-
-    const max = Math.max(
-        1,
-        ...items.map(item => Number(item.value) || 0)
-    );
-
-    const MAX_BAR = 150;
-
-    el.innerHTML = items.map(item => {
-
-        const height = Math.max(
-            4,
-            Math.round(
-                ((Number(item.value) || 0) / max) *
-                MAX_BAR
-            )
-        );
-
-        return `
-            <div
-                class="chart-col"
-                title="${escapeHtml(item.label)}: ${money(item.value)}"
-            >
-                <div class="chart-value">
-                    ${escapeHtml(shortMoney(item.value))}
-                </div>
-
-                <div class="chart-track">
-                    <div
-                        class="chart-bar"
-                        style="
-                            height:${height}px;
-                            background:${item.color};
-                        "
-                    ></div>
-                </div>
-
-                <div class="chart-label">
-                    ${escapeHtml(item.label)}
-                </div>
-            </div>
-        `;
-    }).join("");
+  const el = document.getElementById("feeChart"); if (!el) return;
+  const items = [
+    { label: "Demand", value: feeData.demand, color: "#2563eb" },
+    { label: "Collection", value: feeData.collection, color: "#16a34a" },
+    { label: "Due", value: feeData.due, color: "#dc2626" },
+    { label: "Today", value: feeData.today, color: "#f59e0b" }
+  ];
+  const max = Math.max(1, ...items.map((i) => Number(i.value) || 0));
+  el.innerHTML = items.map((item) => {
+    const height = Math.max(4, Math.round(((Number(item.value) || 0) / max) * 150));
+    return `<div class="chart-col" title="${escapeHtml(item.label)}: ${money(item.value)}">
+      <div class="chart-value">${escapeHtml(shortMoney(item.value))}</div>
+      <div class="chart-track"><div class="chart-bar" style="height:${height}px;background:${item.color};"></div></div>
+      <div class="chart-label">${escapeHtml(item.label)}</div>
+    </div>`;
+  }).join("");
 }
 
+function renderSessionChart(feeData) {
+  const el = document.getElementById("sessionChart"); if (!el) return;
+  const max = Math.max(1, feeData.demand, feeData.collection, feeData.due);
+  const bars = [
+    { value: feeData.demand, color: "#2563eb", title: "Demand" },
+    { value: feeData.collection, color: "#16a34a", title: "Collection" },
+    { value: feeData.due, color: "#dc2626", title: "Due" }
+  ].map((bar) => {
+    const height = Math.max(3, Math.round(((Number(bar.value) || 0) / max) * 130));
+    return `<div class="chart-bar" title="${bar.title}: ${money(bar.value)}" style="height:${height}px;background:${bar.color};"></div>`;
+  }).join("");
 
-/*
-    Session-wise fee data.
-    Groups demands / payments / students by session.
-*/
-function buildSessions(
-    demands,
-    payments,
-    students,
-    feeData
-) {
-
-    const fallback = defaultSession();
-
-    const map = new Map();
-
-    const ensure = (session) => {
-
-        if (!map.has(session)) {
-
-            map.set(session, {
-                session,
-                demand: 0,
-                collection: 0,
-                due: 0
-            });
-        }
-
-        return map.get(session);
-    };
-
-    /* No students => single fallback group */
-
-    if (!Array.isArray(students) || students.length === 0) {
-
-        const g = ensure(fallback);
-
-        g.demand = feeData.demand;
-        g.collection = feeData.collection;
-        g.due = feeData.due;
-
-        return Array.from(map.values());
-    }
-
-    const paidFor = buildPaymentLookup(payments);
-
-    let demandFromDemands = 0;
-
-    (demands || []).forEach(item => {
-
-        demandFromDemands += demandAmount(item);
-    });
-
-    const useStudentTotals =
-        demandFromDemands === 0;
-
-    /* Demands */
-
-    (demands || []).forEach(item => {
-
-        const g = ensure(
-            itemSession(item, fallback)
-        );
-
-        g.demand += demandAmount(item);
-    });
-
-    /* Payments */
-
-    (payments || []).forEach(item => {
-
-        const g = ensure(
-            itemSession(item, fallback)
-        );
-
-        g.collection += paymentAmount(item);
-    });
-
-    /* If no feeDemands, derive from students */
-
-    if (useStudentTotals) {
-
-        students.forEach(student => {
-
-            const g = ensure(
-                itemSession(student, fallback)
-            );
-
-            const total =
-                getStudentFeeTotal(student);
-
-            const paid = Math.max(
-                Number(student.paidFee || 0),
-                paidFor(student)
-            );
-
-            g.demand += total;
-
-            g.collection += paid;
-
-            g.due += computeStudentDue(
-                student,
-                paidFor
-            );
-        });
-
-    } else {
-
-        map.forEach(g => {
-
-            g.due = Math.max(
-                0,
-                g.demand - g.collection
-            );
-        });
-    }
-
-    if (map.size === 0) {
-
-        const g = ensure(fallback);
-
-        g.demand = feeData.demand;
-        g.collection = feeData.collection;
-        g.due = feeData.due;
-    }
-
-    return Array.from(map.values())
-        .sort((a, b) =>
-            String(a.session)
-                .localeCompare(String(b.session))
-        );
+  el.innerHTML = `<div class="chart-group">
+    <div class="chart-group-bars">${bars}</div>
+    <div class="chart-group-label">2026-27</div>
+    <div class="chart-group-sub">Due: ${escapeHtml(shortMoney(feeData.due))}</div>
+  </div>`;
 }
 
-
-function renderSessionChart(sessions) {
-
-    const el = document.getElementById(
-        "sessionChart"
-    );
-
-    if (!el) {
-        return;
-    }
-
-    if (!sessions || sessions.length === 0) {
-
-        el.innerHTML = `
-            <div
-                class="empty"
-                style="width:100%"
-            >
-                कोई session data नहीं मिला।
-            </div>
-        `;
-
-        return;
-    }
-
-    const max = Math.max(
-        1,
-        ...sessions.flatMap(s => [
-            Number(s.demand) || 0,
-            Number(s.collection) || 0,
-            Number(s.due) || 0
-        ])
-    );
-
-    const MAX_BAR = 130;
-
-    el.innerHTML = sessions.map(s => {
-
-        const bars = [
-            {
-                value: s.demand,
-                color: "#2563eb",
-                title: "Demand"
-            },
-            {
-                value: s.collection,
-                color: "#16a34a",
-                title: "Collection"
-            },
-            {
-                value: s.due,
-                color: "#dc2626",
-                title: "Due"
-            }
-        ].map(bar => {
-
-            const height = Math.max(
-                3,
-                Math.round(
-                    ((Number(bar.value) || 0) / max) *
-                    MAX_BAR
-                )
-            );
-
-            return `
-                <div
-                    class="chart-bar"
-                    title="${bar.title}: ${money(bar.value)}"
-                    style="
-                        height:${height}px;
-                        background:${bar.color};
-                    "
-                ></div>
-            `;
-        }).join("");
-
-        return `
-            <div class="chart-group">
-
-                <div class="chart-group-bars">
-                    ${bars}
-                </div>
-
-                <div class="chart-group-label">
-                    ${escapeHtml(s.session)}
-                </div>
-
-                <div class="chart-group-sub">
-                    Due: ${escapeHtml(shortMoney(s.due))}
-                </div>
-
-            </div>
-        `;
-    }).join("");
+function renderStudents(activeStudents) {
+  const tbody = document.getElementById("recentStudents"); if (!tbody) return;
+  if (!activeStudents.length) { tbody.innerHTML = `<tr><td colspan="3" class="empty">Abhi koi student record nahi hai.</td></tr>`; return; }
+  tbody.innerHTML = activeStudents.slice(-5).reverse().map((student) => `<tr>
+    <td><span class="student-name">${escapeHtml(studentName(student))}</span></td>
+    <td>${escapeHtml(studentClass(student))}</td>
+    <td>${escapeHtml(studentRoll(student))}</td>
+  </tr>`).join("");
 }
 
-
-/* =====================================================
-   SET TEXT
-===================================================== */
-
-function setText(id, value) {
-
-    const element =
-        document.getElementById(id);
-
-    if (element) {
-        element.textContent = value;
-    }
+function renderPayments(validPayments) {
+  const tbody = document.getElementById("recentPayments"); if (!tbody) return;
+  if (!validPayments.length) { tbody.innerHTML = `<tr><td colspan="3" class="empty">Abhi koi fee payment record nahi hai.</td></tr>`; return; }
+  tbody.innerHTML = validPayments.slice(-5).reverse().map((payment) => {
+    const student = getField(payment, ["studentName", "name", "student"]) || "Student";
+    const mode = getField(payment, ["mode", "paymentMode", "method"]) || "-";
+    const amount = num(getField(payment, ["amount", "paidAmount", "paymentAmount", "total"]));
+    return `<tr>
+      <td><span class="student-name">${escapeHtml(student)}</span></td>
+      <td><span class="badge badge-green">${escapeHtml(mode)}</span></td>
+      <td><strong>${money(amount)}</strong></td>
+    </tr>`;
+  }).join("");
 }
-
-
-/* =====================================================
-   STUDENT TABLE
-===================================================== */
-
-function renderStudents(students) {
-
-    const tbody = document.getElementById(
-        "recentStudents"
-    );
-
-    if (!tbody) {
-        return;
-    }
-
-    if (!students.length) {
-
-        tbody.innerHTML = `
-            <tr>
-                <td
-                    colspan="3"
-                    class="empty"
-                >
-                    अभी कोई student record नहीं है।
-                </td>
-            </tr>
-        `;
-
-        return;
-    }
-
-    const list = students
-        .slice(-5)
-        .reverse();
-
-    tbody.innerHTML = list.map(student => {
-
-        const name =
-            getField(
-                student,
-                [
-                    "name",
-                    "studentName",
-                    "fullName"
-                ]
-            ) || "Unnamed Student";
-
-        const className =
-            getField(
-                student,
-                [
-                    "class",
-                    "className",
-                    "standard"
-                ]
-            ) || "-";
-
-        const roll =
-            getField(
-                student,
-                [
-                    "rollNo",
-                    "roll",
-                    "rollNumber"
-                ]
-            ) || "-";
-
-        return `
-            <tr>
-
-                <td>
-                    <span class="student-name">
-                        ${escapeHtml(name)}
-                    </span>
-                </td>
-
-                <td>
-                    ${escapeHtml(className)}
-                </td>
-
-                <td>
-                    ${escapeHtml(roll)}
-                </td>
-
-            </tr>
-        `;
-    }).join("");
-}
-
-
-/* =====================================================
-   PAYMENT TABLE
-===================================================== */
-
-function renderPayments(payments) {
-
-    const tbody = document.getElementById(
-        "recentPayments"
-    );
-
-    if (!tbody) {
-        return;
-    }
-
-    if (!payments.length) {
-
-        tbody.innerHTML = `
-            <tr>
-                <td
-                    colspan="3"
-                    class="empty"
-                >
-                    अभी कोई fee payment record नहीं है।
-                </td>
-            </tr>
-        `;
-
-        return;
-    }
-
-    const list = payments
-        .slice(-5)
-        .reverse();
-
-    tbody.innerHTML = list.map(payment => {
-
-        const student =
-            getField(
-                payment,
-                [
-                    "studentName",
-                    "name",
-                    "student"
-                ]
-            ) || "Student";
-
-        const mode =
-            getField(
-                payment,
-                [
-                    "mode",
-                    "paymentMode",
-                    "method"
-                ]
-            ) || "-";
-
-        const amount = paymentAmount(payment);
-
-        return `
-            <tr>
-
-                <td>
-                    <span class="student-name">
-                        ${escapeHtml(student)}
-                    </span>
-                </td>
-
-                <td>
-                    <span class="badge badge-green">
-                        ${escapeHtml(mode)}
-                    </span>
-                </td>
-
-                <td>
-                    <strong>
-                        ${money(amount)}
-                    </strong>
-                </td>
-
-            </tr>
-        `;
-    }).join("");
-}
-
-
-/* =====================================================
-   AUTHENTICATION
-===================================================== */
-
-onAuthStateChanged(
-    auth,
-    async (user) => {
-
-        if (!user) {
-
-            window.location.replace(
-                "./login.html"
-            );
-
-            return;
-        }
-
-        console.log(
-            "Admin authenticated:",
-            user.email
-        );
-
-        /* User email */
-
-        const userEmail =
-            document.getElementById("userEmail");
-
-        if (userEmail) {
-            userEmail.textContent =
-                user.email || "";
-        }
-
-        /* Avatar */
-
-        const avatar =
-            document.querySelector(".avatar");
-
-        if (avatar && user.email) {
-
-            avatar.textContent =
-                user.email
-                    .charAt(0)
-                    .toUpperCase();
-        }
-
-        try {
-
-            await loadDashboard();
-
-            if (loading) {
-                loading.style.display = "none";
-            }
-
-            if (dashboard) {
-                dashboard.style.display = "block";
-            }
-
-        } catch (error) {
-
-            console.error(
-                "Dashboard loading error:",
-                error
-            );
-
-            if (loading) {
-
-                loading.innerHTML = `
-                    <div style="
-                        background:#fff;
-                        padding:25px;
-                        border-radius:15px;
-                        text-align:center;
-                        max-width:420px;
-                        margin:auto;
-                        box-shadow:0 10px 30px rgba(0,0,0,.1);
-                    ">
-
-                        <div style="
-                            font-size:40px;
-                            margin-bottom:10px;
-                        ">
-                            ⚠️
-                        </div>
-
-                        <strong>
-                            Dashboard data load नहीं हो सका।
-                        </strong>
-
-                        <div style="
-                            color:#dc2626;
-                            font-size:12px;
-                            margin-top:8px;
-                        ">
-                            ${escapeHtml(error.message || "")}
-                        </div>
-
-                    </div>
-                `;
-
-                loading.style.display = "flex";
-            }
-        }
-    }
-);
-
 
 /* =====================================================
    LOAD DASHBOARD
 ===================================================== */
 
 async function loadDashboard() {
+  const [students, admissions, attendance, payments, demands, adjustments, teachers] = await Promise.all([
+    getCollection("students"), getCollection("admissions"), getCollection("attendance"),
+    getCollection("feePayments"), getCollection("feeDemands"), getCollection("feeAdjustments"),
+    getCollection("teachers")
+  ]);
 
-    const [
-        students,
-        admissions,
-        attendance,
-        payments,
-        demands,
-        teachers
-    ] = await Promise.all([
-        getCollection("students"),
-        getCollection("admissions"),
-        getCollection("attendance"),
-        getCollection("feePayments"),
-        getCollection("feeDemands"),
-        getCollection("teachers")
-    ]);
+  const activeStudents = students.filter(isActiveStudent);
 
-    console.log("Students:", students.length);
-    console.log("Admissions:", admissions.length);
-    console.log("Attendance:", attendance.length);
-    console.log("Fee Payments:", payments.length);
-    console.log("Fee Demands:", demands.length);
-    console.log("Teachers:", teachers.length);
+  // Fee calculation (only active students)
+  const feeData = calculateFees(demands, payments, activeStudents, adjustments);
 
+  // Counts
+  setText("totalStudents", number(activeStudents.length));
+  setText("totalTeachers", number(teachers.length));
 
-    /* ---------- TOTAL STUDENTS ---------- */
+  let admissionCount = admissions.length;
+  if (admissionCount === 0 && activeStudents.length > 0) {
+    admissionCount = activeStudents.filter((s) =>
+      isTodayValue(getField(s, ["admissionDate", "date", "createdDate", "createdAt"]))
+    ).length;
+  }
+  setText("newAdmissions", number(admissionCount));
 
-    setText(
-        "totalStudents",
-        number(students.length)
-    );
+  // Attendance
+  const att = calculateTodayAttendance(attendance);
+  setText("presentToday", number(att.present));
+  setText("absentToday", number(att.absent));
+  setText("attPresent", number(att.present));
+  setText("attAbsent", number(att.absent));
+  setText("attLeave", number(att.leave));
+  const rate = calculatePercentage(att.present, att.present + att.absent + att.leave);
+  setText("attendancePercent", rate + "%");
+  setText("attendanceRateText", rate + "%");
+  const progress = document.getElementById("attendanceProgress"); if (progress) progress.style.width = rate + "%";
 
+  // Fees
+  setText("feeDemand", money(feeData.demand));
+  setText("feeCollection", money(feeData.collection));
+  setText("feeDue", money(feeData.due));
+  setText("todayCollection", money(feeData.today));
+  setText("totalDue", money(feeData.due));
+  setText("totalCollection", money(feeData.collection));
 
-    /* ---------- TOTAL TEACHERS ---------- */
+  // Charts
+  renderFeeChart(feeData);
+  renderSessionChart(feeData);
 
-    setText(
-        "totalTeachers",
-        number(teachers.length)
-    );
+  // Tables
+  renderStudents(activeStudents);
 
+  const activeIds = new Set(activeStudents.map((s) => studentId(s)));
+  const activeAdmissions = new Set(activeStudents.map((s) => studentAdmission(s).toLowerCase()).filter(Boolean));
+  const validPayments = payments.filter((p) => {
+    const sid = String(p.studentId || "");
+    const adm = String(getField(p, ["admissionNumber", "admissionNo", "admission"]) || "").toLowerCase();
+    if (sid) return activeIds.has(sid);
+    if (adm) return activeAdmissions.has(adm);
+    return false;
+  });
+  renderPayments(validPayments);
 
-    /* ---------- ADMISSIONS ---------- */
-
-    let admissionCount = admissions.length;
-
-    if (
-        admissionCount === 0 &&
-        students.length > 0
-    ) {
-
-        admissionCount = students.filter(
-            student => {
-
-                const date = getField(
-                    student,
-                    [
-                        "admissionDate",
-                        "date",
-                        "createdDate"
-                    ]
-                );
-
-                return isTodayValue(date);
-            }
-        ).length;
-    }
-
-    setText(
-        "newAdmissions",
-        number(admissionCount)
-    );
-
-
-    /* ---------- ATTENDANCE ---------- */
-
-    const att = calculateTodayAttendance(
-        attendance
-    );
-
-    setText("presentToday", number(att.present));
-    setText("absentToday", number(att.absent));
-
-    setText("attPresent", number(att.present));
-    setText("attAbsent", number(att.absent));
-    setText("attLeave", number(att.leave));
-
-    const attendanceRate = calculatePercentage(
-        att.present,
-        att.present + att.absent + att.leave
-    );
-
-    setText(
-        "attendancePercent",
-        attendanceRate + "%"
-    );
-
-    setText(
-        "attendanceRateText",
-        attendanceRate + "%"
-    );
-
-    const progress = document.getElementById(
-        "attendanceProgress"
-    );
-
-    if (progress) {
-        progress.style.width =
-            attendanceRate + "%";
-    }
-
-
-    /* ---------- FEES ---------- */
-
-    const feeData = calculateFees(
-        demands,
-        payments,
-        students
-    );
-
-    setText(
-        "feeDemand",
-        money(feeData.demand)
-    );
-
-    setText(
-        "feeCollection",
-        money(feeData.collection)
-    );
-
-    setText(
-        "feeDue",
-        money(feeData.due)
-    );
-
-    setText(
-        "todayCollection",
-        money(feeData.today)
-    );
-
-    setText(
-        "totalDue",
-        money(feeData.due)
-    );
-
-    setText(
-        "totalCollection",
-        money(feeData.collection)
-    );
-
-
-    /* ---------- CHARTS ---------- */
-
-    renderFeeChart(feeData);
-
-    renderSessionChart(
-        buildSessions(
-            demands,
-            payments,
-            students,
-            feeData
-        )
-    );
-
-
-    /* ---------- RECENT STUDENTS ---------- */
-
-    renderStudents(students);
-
-
-    /* ---------- RECENT PAYMENTS ---------- */
-
-    renderPayments(payments);
-
-
-    /* ---------- DATE ---------- */
-
-    const todayText = document.getElementById(
-        "todayText"
-    );
-
-    if (todayText) {
-
-        todayText.textContent =
-            new Date().toLocaleDateString(
-                "en-IN",
-                {
-                    weekday: "long",
-                    day: "numeric",
-                    month: "long",
-                    year: "numeric"
-                }
-            );
-    }
+  const todayText = document.getElementById("todayText");
+  if (todayText) {
+    todayText.textContent = new Date().toLocaleDateString("en-IN", {
+      weekday: "long", day: "numeric", month: "long", year: "numeric"
+    });
+  }
 }
 
-
 /* =====================================================
-   LOGOUT
+   AUTH & INIT
 ===================================================== */
+
+onAuthStateChanged(auth, async (user) => {
+  if (!user) { window.location.replace("./login.html"); return; }
+  try {
+    await loadDashboard();
+    if (loading) loading.style.display = "none";
+    if (dashboard) dashboard.style.display = "block";
+  } catch (error) {
+    console.error("Dashboard error:", error);
+    if (loading) {
+      loading.innerHTML = `<div style="background:#fff;padding:25px;border-radius:15px;text-align:center;max-width:420px;margin:auto;">
+        <strong>Dashboard data load nahi ho saka.</strong>
+        <div style="color:#dc2626;font-size:12px;margin-top:8px;">${escapeHtml(error.message)}</div>
+      </div>`;
+    }
+  }
+});
 
 if (logoutButton) {
-
-    logoutButton.addEventListener(
-        "click",
-        async () => {
-
-            try {
-
-                await signOut(auth);
-
-                window.location.replace(
-                    "./login.html"
-                );
-
-            } catch (error) {
-
-                console.error(
-                    "Logout error:",
-                    error
-                );
-
-                alert(
-                    "Logout failed: " +
-                    error.message
-                );
-            }
-        }
-    );
+  logoutButton.addEventListener("click", async () => {
+    try { await signOut(auth); sessionStorage.clear(); window.location.replace("./login.html"); }
+    catch (error) { alert("Logout failed: " + error.message); }
+  });
 }
-
-
-/* =====================================================
-   MOBILE MENU
-===================================================== */
 
 if (menuButton && sidebar) {
-
-    menuButton.addEventListener(
-        "click",
-        () => {
-
-            sidebar.classList.toggle("open");
-        }
-    );
+  menuButton.addEventListener("click", () => sidebar.classList.toggle("open"));
 }
 
+document.querySelectorAll(".nav-link").forEach((link) => {
+  link.addEventListener("click", () => { if (sidebar) sidebar.classList.remove("open"); });
+});
 
-/* =====================================================
-   CLOSE MOBILE SIDEBAR
-===================================================== */
-
-document
-    .querySelectorAll(".nav-link")
-    .forEach(link => {
-
-        link.addEventListener(
-            "click",
-            () => {
-
-                if (sidebar) {
-                    sidebar.classList.remove("open");
-                }
-            }
-        );
-    });
-
-
-/* =====================================================
-   REFRESH DASHBOARD
-===================================================== */
-
-window.refreshDashboard = async function () {
-
-    await loadDashboard();
-};
+window.refreshDashboard = async function () { await loadDashboard(); };

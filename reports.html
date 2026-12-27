@@ -2,355 +2,247 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1.0">
-
-<title>Reports | Himalayan Public School</title>
-
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Reports & Analytics | Priyam School 369 ERP</title>
 
 <style>
-*{
-    box-sizing:border-box;
-    margin:0;
-    padding:0;
-    font-family:'Inter','Segoe UI',Arial,Helvetica,sans-serif;
-}
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',Arial,Helvetica,sans-serif;}
 
 body{
-    background:#f1f5f9;
-    color:#172033;
+  background:#eef2f7;
+  color:#172033;
 }
 
-header{
-    background:linear-gradient(135deg,#062b63,#2563eb);
-    color:#fff;
-    padding:22px 26px;
-    box-shadow:0 4px 20px rgba(6,43,99,.25);
+.header{
+  background:linear-gradient(135deg,#0b2d5c,#1d4ed8);
+  color:white;
+  padding:18px 26px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:12px;
+  box-shadow:0 4px 20px rgba(11,45,92,.25);
+}
+.header-left{display:flex;align-items:center;gap:14px;}
+.header-logo{
+  width:46px;height:46px;border-radius:50%;background:white;
+  padding:3px;object-fit:contain;border:2px solid #f5d77a;
+}
+.header h1{font-size:21px;font-weight:800;}
+.header p{font-size:12.5px;opacity:.92;margin-top:2px;}
+.header-actions{display:flex;gap:10px;}
+.header-actions button{
+  background:rgba(255,255,255,.15);
+  border:1px solid rgba(255,255,255,.28);
+  color:white;
+  padding:9px 15px;
+  border-radius:8px;
+  font-weight:700;
+  font-size:12.5px;
+  cursor:pointer;
 }
 
-header h1{font-size:25px;}
-header p{margin-top:5px;opacity:.85;font-size:13px;}
-
-.container{
-    max-width:1500px;
-    margin:auto;
-    padding:20px;
-}
-
-.toolbar{
-    background:#fff;
-    padding:18px;
-    border-radius:14px;
-    margin-bottom:20px;
-    display:flex;
-    gap:12px;
-    flex-wrap:wrap;
-    box-shadow:0 4px 15px rgba(0,0,0,.07);
-    align-items:center;
-}
-
-.toolbar select,
-.toolbar input{
-    padding:11px 13px;
-    border:1.5px solid #cbd5e1;
-    border-radius:8px;
-    min-width:200px;
-    font-size:13.5px;
-    outline:none;
-}
-
-.toolbar select:focus,
-.toolbar input:focus{
-    border-color:#2563eb;
-    box-shadow:0 0 0 3px rgba(37,99,235,.1);
-}
-
-button{
-    border:0;
-    padding:11px 17px;
-    border-radius:8px;
-    cursor:pointer;
-    font-weight:700;
-    font-size:13px;
-    transition:.15s;
-}
-
-button:hover:not(:disabled){opacity:.9;}
-button:disabled{opacity:.55;cursor:not-allowed;}
-
-.primary{background:#173b70;color:white;}
-.primary:hover:not(:disabled){background:#0f2b54;}
-
-.success{background:#16834b;color:white;}
-
-.secondary{background:#e2e8f0;color:#334155;}
-.secondary:hover:not(:disabled){background:#cbd5e1;}
-
-.stats{
-    display:grid;
-    grid-template-columns:repeat(6,1fr);
-    gap:15px;
-    margin-bottom:20px;
-}
-
-.stat{
-    background:white;
-    padding:18px;
-    border-radius:13px;
-    box-shadow:0 3px 12px rgba(0,0,0,.07);
-    border-top:3px solid #2563eb;
-    position:relative;
-}
-
-.stat:nth-child(2){border-top-color:#7c3aed;}
-.stat:nth-child(3){border-top-color:#0ea5e9;}
-.stat:nth-child(4){border-top-color:#16a34a;}
-.stat:nth-child(5){border-top-color:#dc2626;}
-.stat:nth-child(6){border-top-color:#f59e0b;}
-
-.stat small{
-    color:#64748b;
-    font-size:11px;
-    text-transform:uppercase;
-    letter-spacing:.5px;
-    font-weight:700;
-}
-
-.stat strong{
-    display:block;
-    font-size:25px;
-    margin-top:7px;
-    color:#0f172a;
-}
-
-.card{
-    background:white;
-    padding:20px;
-    border-radius:14px;
-    margin-bottom:20px;
-    box-shadow:0 3px 12px rgba(0,0,0,.07);
-    border:1px solid #e5eaf1;
-}
-
-.card h2{
-    margin-bottom:18px;
-    color:#123b73;
-    font-size:17px;
-    display:flex;
-    align-items:center;
-    gap:8px;
-}
-
-.graph-controls{
-    display:flex;
-    gap:12px;
-    flex-wrap:wrap;
-    margin-bottom:20px;
-    align-items:center;
-}
-
-.chart-box{
-    position:relative;
-    width:100%;
-    height:480px;
-    padding:10px;
-}
-
-.chart-box canvas{
-    width:100%!important;
-    height:100%!important;
-}
-
-.table-wrap{
-    overflow-x:auto;
-    border-radius:10px;
-    border:1px solid #e2e8f0;
-}
-
-table{
-    width:100%;
-    border-collapse:collapse;
-}
-
-th,
-td{
-    padding:12px 14px;
-    border-bottom:1px solid #e2e8f0;
-    text-align:left;
-    font-size:13px;
-}
-
-th{
-    background:#eef3f8;
-    color:#475569;
-    font-size:11px;
-    text-transform:uppercase;
-    letter-spacing:.4px;
-    font-weight:800;
-}
-
-tr:hover{background:#f8fbff;}
-
-td:nth-child(2){text-align:right;font-weight:600;}
+.container{max-width:1400px;margin:auto;padding:22px;}
 
 .status{
-    padding:13px 16px;
-    border-radius:9px;
-    margin-bottom:15px;
-    display:none;
-    font-weight:600;
-    font-size:13px;
+  display:none;
+  padding:13px;
+  border-radius:8px;
+  margin-bottom:16px;
+  font-weight:600;
+  font-size:13.5px;
 }
-
 .status.show{display:block;}
 .status.success{background:#dcfce7;color:#166534;}
 .status.error{background:#fee2e2;color:#991b1b;}
 .status.info{background:#dbeafe;color:#1e40af;}
 
-.empty-row{
-    text-align:center;
-    padding:30px;
-    color:#94a3b8;
+.stats{
+  display:grid;
+  grid-template-columns:repeat(5,1fr);
+  gap:14px;
+  margin-bottom:20px;
+}
+.stat{
+  background:white;
+  padding:18px;
+  border-radius:14px;
+  border:1px solid #e2e8f0;
+  box-shadow:0 3px 12px rgba(15,23,42,.05);
+  border-left:4px solid #1d4ed8;
+}
+.stat:nth-child(2){border-left-color:#0b2d5c;}
+.stat:nth-child(3){border-left-color:#16a34a;}
+.stat:nth-child(4){border-left-color:#dc2626;}
+.stat:nth-child(5){border-left-color:#7c3aed;}
+.stat small{
+  display:block;
+  font-size:11.5px;
+  font-weight:800;
+  color:#64748b;
+  text-transform:uppercase;
+  letter-spacing:.4px;
+}
+.stat strong{display:block;margin-top:7px;font-size:22px;color:#0f172a;}
+
+.card{
+  background:white;
+  border:1px solid #e2e8f0;
+  border-radius:14px;
+  padding:20px;
+  margin-bottom:20px;
+  box-shadow:0 4px 18px rgba(15,23,42,.05);
+}
+.card h2{font-size:16px;color:#0b2d5c;margin-bottom:14px;}
+
+.controls{
+  display:grid;
+  grid-template-columns:1fr 1fr auto auto;
+  gap:14px;
+  align-items:end;
+}
+.field{display:flex;flex-direction:column;gap:6px;}
+.field label{
+  font-size:11.5px;font-weight:800;color:#475569;
+  text-transform:uppercase;letter-spacing:.3px;
+}
+select{
+  padding:10px 12px;
+  border:1.5px solid #cbd5e1;
+  border-radius:8px;
+  background:white;
+  font-size:13.5px;
+  outline:none;
+}
+select:focus{border-color:#1d4ed8;}
+
+button{cursor:pointer;border:0;padding:10px 16px;border-radius:8px;font-weight:700;font-size:13px;}
+.primary{background:#1d4ed8;color:white;}
+.success{background:#15803d;color:white;}
+.secondary{background:#e2e8f0;color:#172033;}
+
+.chart-wrap{
+  position:relative;
+  height:360px;
+  margin-bottom:18px;
 }
 
-@media(max-width:1100px){
-    .stats{grid-template-columns:repeat(3,1fr);}
+.table-wrap{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;min-width:500px;}
+th,td{
+  padding:11px 12px;
+  border-bottom:1px solid #e2e8f0;
+  text-align:left;
+  font-size:13px;
 }
-
-@media(max-width:650px){
-    .stats{grid-template-columns:repeat(2,1fr);}
-    .chart-box{height:350px;}
-    .container{padding:12px;}
-    .toolbar select,
-    .toolbar input{min-width:100%;}
-    .toolbar button{flex:1;}
+th{
+  background:#f1f5f9;
+  color:#475569;
+  font-size:11.5px;
+  font-weight:800;
+  text-transform:uppercase;
 }
+td:last-child{text-align:right;font-weight:700;}
 
+.empty-row{text-align:center;padding:30px;color:#64748b;}
+
+@media(max-width:1000px){
+  .stats{grid-template-columns:repeat(2,1fr);}
+  .controls{grid-template-columns:1fr 1fr;}
+}
+@media(max-width:600px){
+  .stats{grid-template-columns:1fr;}
+  .controls{grid-template-columns:1fr;}
+  .container{padding:12px;}
+}
 @media print{
-    .toolbar,
-    .graph-controls,
-    button{
-        display:none!important;
-    }
-
-    body{background:white;}
-    .card{box-shadow:none;border:1px solid #ddd;}
-    .stat{box-shadow:none;border:1px solid #ddd;}
+  .header-actions,.controls,.no-print{display:none!important;}
+  body{background:white;}
+  .card{box-shadow:none;border:1px solid #ddd;}
 }
 </style>
 </head>
-
 <body>
 
-<header>
-    <h1>📊 Himalayan Public School — Reports</h1>
-    <p>Academic Session 2026-27 • Analytics & Analytics Dashboard</p>
+<header class="no-print">
+  <div class="header-left">
+    <img class="header-logo"
+         src="https://ui-avatars.com/api/?name=PS&background=ffffff&color=0b2d5c&bold=true&size=128"
+         alt="Logo">
+    <div>
+      <h1>Priyam School 369 - Reports &amp; Analytics</h1>
+      <p>Fee, Attendance, Exams &amp; Student Reports (Active Students Only)</p>
+    </div>
+  </div>
+  <div class="header-actions">
+    <button id="refreshBtn">Refresh</button>
+    <button onclick="window.location.href='./admin.html'">Dashboard</button>
+  </div>
 </header>
 
 <div class="container">
 
-<div id="status" class="status"></div>
+  <div id="status" class="status"></div>
 
-<!-- STATS -->
+  <div class="stats">
+    <div class="stat"><small>Total Students</small><strong id="totalStudents">0</strong></div>
+    <div class="stat"><small>Admissions</small><strong id="totalAdmissions">0</strong></div>
+    <div class="stat"><small>Total Demand</small><strong id="totalDemand">Rs 0</strong></div>
+    <div class="stat"><small>Total Collection</small><strong id="totalCollection">Rs 0</strong></div>
+    <div class="stat"><small>Total Due</small><strong id="totalDue">Rs 0</strong></div>
+  </div>
 
-<div class="stats">
-
-    <div class="stat">
-        <small>Total Students</small>
-        <strong id="totalStudents">0</strong>
-    </div>
-
-    <div class="stat">
-        <small>Total Admissions</small>
-        <strong id="totalAdmissions">0</strong>
-    </div>
-
-    <div class="stat">
-        <small>Total Demand</small>
-        <strong id="totalDemand">₹0</strong>
-    </div>
-
-    <div class="stat">
-        <small>Total Collection</small>
-        <strong id="totalCollection">₹0</strong>
-    </div>
-
-    <div class="stat">
-        <small>Total Due</small>
-        <strong id="totalDue">₹0</strong>
-    </div>
-
-    <div class="stat">
-        <small>Total Teachers</small>
-        <strong id="totalTeachers">0</strong>
-    </div>
-
-</div>
-
-
-<!-- GRAPH -->
-
-<div class="card">
-
-    <h2>📈 School Reports Graph</h2>
-
-    <div class="graph-controls">
-
+  <div class="card no-print">
+    <h2>Report Controls</h2>
+    <div class="controls">
+      <div class="field">
+        <label>Report Type</label>
         <select id="graphType">
-            <option value="studentsClass">Students — Class Wise</option>
-            <option value="admissionSession">Admissions — Session Wise</option>
-            <option value="feeSummary">Fee — Demand / Collection / Due</option>
-            <option value="monthlyCollection">Monthly Fee Collection</option>
-            <option value="paymentMode">Payment Mode Wise</option>
-            <option value="classDue">Class Wise Due</option>
-            <option value="attendance">Attendance — Present / Absent / Leave</option>
-            <option value="examMarks">Examination Average Marks</option>
-            <option value="staff">Teachers / Staff</option>
+          <option value="feeSummary">Fee Summary (Demand / Collection / Due)</option>
+          <option value="studentsClass">Students - Class Wise</option>
+          <option value="admissionSession">Admissions - Session Wise</option>
+          <option value="monthlyCollection">Monthly Fee Collection</option>
+          <option value="paymentMode">Payment Mode Wise</option>
+          <option value="classDue">Class Wise Fee Due</option>
+          <option value="attendance">Attendance Summary</option>
+          <option value="examMarks">Exam Marks - Class Wise Average</option>
+          <option value="staff">Teachers / Staff</option>
         </select>
-
+      </div>
+      <div class="field">
+        <label>Chart Style</label>
         <select id="chartStyle">
-            <option value="bar">Bar</option>
-            <option value="line">Line</option>
-            <option value="pie">Pie</option>
-            <option value="doughnut">Doughnut</option>
+          <option value="bar">Bar Chart</option>
+          <option value="line">Line Chart</option>
+          <option value="pie">Pie Chart</option>
+          <option value="doughnut">Doughnut</option>
         </select>
-
-        <button class="primary" id="refreshBtn" type="button">
-            🔄 Refresh Data
-        </button>
-
-        <button class="secondary" id="printBtn" type="button">
-            🖨️ Print Report
-        </button>
-
+      </div>
+      <button class="success" id="printBtn">Print Report</button>
     </div>
+  </div>
 
-    <div class="chart-box">
-        <canvas id="mainChart"></canvas>
+  <div class="card">
+    <h2 id="chartTitle">Report Chart</h2>
+    <div class="chart-wrap">
+      <canvas id="mainChart"></canvas>
     </div>
+  </div>
 
-</div>
-
-
-<!-- REPORT TABLE -->
-
-<div class="card">
-
-    <h2 id="tableTitle">📋 Report Details</h2>
-
+  <div class="card">
+    <h2 id="tableTitle">Report Table</h2>
     <div class="table-wrap">
-        <table>
-            <thead id="reportHead"></thead>
-            <tbody id="reportBody"></tbody>
-        </table>
+      <table>
+        <thead id="reportHead"></thead>
+        <tbody id="reportBody"></tbody>
+      </table>
     </div>
+  </div>
 
 </div>
 
-
-</div>
-
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script type="module" src="./js/reports.js"></script>
-
 </body>
 </html>
